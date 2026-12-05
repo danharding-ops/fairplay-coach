@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Fair Play">
 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;800&family=Barlow:wght@500;600;700&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: a cheerful touchline helper, plain words, big tap targets
    IDEA: the coach's magnetic tactics board
@@ -157,6 +157,87 @@ textarea{min-height:90px;font-size:13px}
 pre.share{white-space:pre-wrap;font:14px/1.45 Nunito,sans-serif;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:10px 12px;max-height:240px;overflow:auto}
 a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .midg{border:2px dashed var(--line)}
+
+/* ===== NEW LOOK (data-look=pro). Classic look = everything above, untouched. ===== */
+:root[data-look=pro]{
+--bg:light-dark(#eef2f6,#070d16);--ink:light-dark(#0b1726,#e8eef6);--mute:light-dark(#566578,#93a3b8);
+--card:light-dark(#ffffff,#101a28);--line:light-dark(#d5dde7,#233247);
+--grass:light-dark(#0f8a4b,#16a35a);--sun:#c6f432;--sunInk:#0b1726;--navy:#0b1d33;
+--GK:#ffb020;--DEF:#2f7cf6;--MID:#8b5cf6;--FWD:#f0434b}
+:root[data-look=pro] body{font:16px/1.5 Barlow,system-ui,sans-serif;
+ background:radial-gradient(1200px 500px at 85% -10%,light-dark(rgba(47,124,246,.10),rgba(47,124,246,.18)),transparent 60%),
+  radial-gradient(900px 500px at -10% 30%,light-dark(rgba(15,138,75,.08),rgba(22,163,90,.14)),transparent 60%),var(--bg);background-attachment:fixed}
+:root[data-look=pro] :is(h1,h2,h3,.headline,.logo){font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:800;letter-spacing:.01em}
+:root[data-look=pro] h1{font-size:clamp(34px,6.5vw,54px);text-transform:uppercase;letter-spacing:.005em}
+:root[data-look=pro] h2{font-size:27px;text-transform:uppercase;letter-spacing:.02em}
+:root[data-look=pro] h3{font-size:20px;text-transform:uppercase;letter-spacing:.03em}
+:root[data-look=pro] header{background:linear-gradient(90deg,#08162a,#0b1d33 60%,#0f2a47);border-bottom:3px solid var(--sun);box-shadow:0 6px 20px rgba(4,12,24,.25)}
+:root[data-look=pro] .logo{font-size:26px;text-transform:uppercase;letter-spacing:.06em}
+:root[data-look=pro] .logo circle{fill:var(--sun)}
+:root[data-look=pro] #back{background:rgba(255,255,255,.12);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+:root[data-look=pro] .hero{position:relative;overflow:hidden;color:#fff;
+ background:linear-gradient(135deg,rgba(8,22,42,.97) 0%,rgba(11,40,70,.93) 55%,rgba(10,90,60,.92) 100%),
+  repeating-linear-gradient(90deg,#0f8a4b 0 60px,#0c7a42 60px 120px);
+ border-bottom:1px solid rgba(198,244,50,.35)}
+:root[data-look=pro] .hero::before{content:"";position:absolute;inset:0;pointer-events:none;
+ background:repeating-linear-gradient(-55deg,transparent 0 22px,rgba(255,255,255,.035) 22px 24px)}
+:root[data-look=pro] .hero::after{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;
+ border:2px solid rgba(198,244,50,.18);box-shadow:0 0 0 60px rgba(255,255,255,.02);pointer-events:none}
+:root[data-look=pro] .hero>*{position:relative;z-index:1}
+:root[data-look=pro] .hero h1{color:#fff}
+:root[data-look=pro] .hero h1::after{content:"";display:block;width:72px;height:5px;background:var(--sun);margin-top:12px;border-radius:2px}
+:root[data-look=pro] .hero p{color:#c9d6e6}
+:root[data-look=pro] .hero .pitch{box-shadow:0 20px 40px rgba(0,0,0,.45),0 0 0 2px rgba(255,255,255,.12);transform:perspective(900px) rotateX(10deg)}
+:root[data-look=pro] .choice{border-radius:14px;box-shadow:0 10px 24px rgba(11,23,38,.14);position:relative;overflow:hidden}
+:root[data-look=pro] .choice::after{content:"";position:absolute;right:-40px;bottom:-40px;width:160px;height:160px;border-radius:50%;border:2px solid currentColor;opacity:.12}
+:root[data-look=pro] .c1{background:linear-gradient(135deg,#0f8a4b,#0b6b3b);color:#fff}
+:root[data-look=pro] .c2{background:linear-gradient(135deg,#0b1d33,#163a63);color:#fff}
+:root[data-look=pro] .choice span{background:var(--sun);color:var(--sunInk);border-radius:8px;text-transform:uppercase;letter-spacing:.04em;font-family:"Barlow Condensed",sans-serif;font-size:18px}
+:root[data-look=pro] .card{border-radius:14px;border:1px solid var(--line);box-shadow:0 1px 2px rgba(11,23,38,.06),0 8px 24px rgba(11,23,38,.06)}
+:root[data-look=pro] .item{background:var(--card);border-radius:12px;box-shadow:inset 4px 0 0 var(--grass),0 0 0 1px var(--line),0 4px 14px rgba(11,23,38,.06)}
+:root[data-look=pro] :is(.btn,.seg button,.avail button,.pin,.linkbtn,.x,.ctr button,.eff button,.step button,input,select,textarea,pre.share,.nm,.toast){font-family:Barlow,system-ui,sans-serif}
+:root[data-look=pro] .btn{border-radius:10px;font-weight:700;letter-spacing:.02em;box-shadow:inset 0 0 0 1.5px var(--line)}
+:root[data-look=pro] .btn.go{background:var(--sun);color:var(--sunInk);box-shadow:0 4px 14px rgba(150,200,0,.35);text-transform:uppercase}
+:root[data-look=pro] .btn.green{background:var(--grass);color:#fff;box-shadow:0 4px 14px rgba(15,138,75,.3);text-transform:uppercase}
+:root[data-look=pro] .btn.warn{background:#fde2e3;color:#a3141c}
+:root[data-look=pro] .seg button{border-radius:10px;border-width:1.5px;background:var(--card);font-weight:700}
+:root[data-look=pro] .seg button.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:inset 0 -3px 0 var(--sun)}
+@media (prefers-color-scheme:dark){:root[data-look=pro]:not([data-theme=light]) .seg button.on{background:#1d3a5f;border-color:#1d3a5f}}
+:root[data-look=pro][data-theme=dark] .seg button.on{background:#1d3a5f;border-color:#1d3a5f}
+:root[data-look=pro] input,:root[data-look=pro] select,:root[data-look=pro] textarea{border-width:1.5px;border-radius:10px;background:var(--card);font-weight:600}
+:root[data-look=pro] .avail button,:root[data-look=pro] .pin{border-radius:10px;font-weight:700}
+:root[data-look=pro] .avail button.off,:root[data-look=pro] .pin.off{background:var(--card)}
+:root[data-look=pro] .chip{border-radius:6px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;font-size:12px}
+:root[data-look=pro] .pitch{border-radius:12px;background:
+ radial-gradient(ellipse at 50% 0%,rgba(255,255,255,.12),transparent 60%),
+ repeating-linear-gradient(180deg,#1f8f47 0 10%,#26a052 10% 20%);box-shadow:0 14px 30px rgba(11,23,38,.22)}
+:root[data-look=pro] .dot{font-family:"Barlow Condensed",sans-serif;font-weight:800;border-width:2.5px;box-shadow:0 4px 10px rgba(0,0,0,.35)}
+:root[data-look=pro] .tok.fav .dot{border-color:var(--sun);box-shadow:0 0 0 3px var(--sun),0 4px 10px rgba(0,0,0,.35)}
+:root[data-look=pro] .nm{background:rgba(8,18,32,.78);border-radius:6px;font-weight:700;letter-spacing:.01em}
+:root[data-look=pro] .bench{border-radius:12px;border:1px solid var(--line)}
+:root[data-look=pro] .clock{background:linear-gradient(90deg,#08162a,#0f2a47);color:#fff;border-radius:14px;border-left:6px solid var(--sun);box-shadow:0 10px 24px rgba(8,22,42,.25)}
+:root[data-look=pro] .clock b{font-family:"Barlow Condensed",sans-serif;font-size:44px;color:var(--sun)}
+:root[data-look=pro] .clock .btn:not(.go){background:rgba(255,255,255,.1);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+:root[data-look=pro] .clock.alert{background:#e5232d;border-left-color:#fff}
+:root[data-look=pro] .clock.alert b{color:#fff}
+:root[data-look=pro] .nudge{background:var(--navy);color:#fff;border-radius:12px}
+:root[data-look=pro] .arrow{border-radius:10px}
+:root[data-look=pro] .banner{border-radius:12px;background:light-dark(#fff8db,#3a3205);color:light-dark(#5c4300,#ffe58a);border-left:5px solid #f5b800}
+:root[data-look=pro] .chg{border-inline-start-color:var(--grass)}
+:root[data-look=pro] th{text-transform:uppercase;letter-spacing:.05em;font-size:12px}
+:root[data-look=pro] .prow .num,:root[data-look=pro] .prow3 .num,:root[data-look=pro] .step b,:root[data-look=pro] .ctr b{font-family:"Barlow Condensed",sans-serif}
+:root[data-look=pro] .eff button.on{background:var(--sun);border-color:#9cc400}
+:root[data-look=pro] .setsum,:root[data-look=pro] .peditor{background:var(--card);border-width:1.5px;border-radius:12px}
+:root[data-look=pro] #toast{background:var(--navy);color:#fff;border-radius:10px;border-bottom:3px solid var(--sun)}
+:root[data-look=pro] .linkbtn{color:light-dark(#1d6fe0,#7fb0ff)}
+:root[data-look=pro] button:focus-visible,:root[data-look=pro] input:focus-visible,:root[data-look=pro] select:focus-visible,:root[data-look=pro] textarea:focus-visible{outline-color:#2f7cf6}
+.lookpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px;max-width:460px}
+.lookpick button{all:unset;cursor:pointer;border-radius:12px;padding:12px;border:2px solid var(--line);display:flex;flex-direction:column;gap:8px;font-weight:800}
+.lookpick button.on{border-color:var(--grass);box-shadow:0 0 0 2px var(--grass)}
+.lookpick button:focus-visible{outline:3px solid var(--sun)}
+.lookpick i{display:block;height:46px;border-radius:8px}
+.lookpick .lk-pro{background:linear-gradient(135deg,#0b1d33,#163a63 60%,#0f8a4b);box-shadow:inset 0 -6px 0 #c6f432}
+.lookpick .lk-classic{background:#2b8a3e;box-shadow:inset 0 -6px 0 #ffd43b}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg>Fair Play</span><span id="sync">Saved on this phone</span></header>
 <main id="app"><p class="band">Loading your team…</p></main>
@@ -184,14 +265,14 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const today=()=>new Date().toISOString().slice(0,10);
 const defSet=()=>({fmt:7,form:'2-3-1',len:50,changes:4,swap:0});
 const newCtx=(name,single)=>({id:single?'quick':uid(),name,single:!!single,created:Date.now(),teamId:null,set:defSet(),games:[]});
-const blank=()=>({v:2,updatedAt:0,teams:[],seasons:[],quick:newCtx('Single game',true),nudges:{},email:{on:false,to:''},potm:true,sound:true,adv:false});
+const blank=()=>({v:2,updatedAt:0,teams:[],seasons:[],quick:newCtx('Single game',true),nudges:{},email:{on:false,to:''},potm:true,sound:true,adv:false,look:'pro'});
 function fix(j){
  if(!j.quick)j.quick=newCtx('Single game',true);j.seasons=j.seasons||[];j.teams=j.teams||[];j.nudges=j.nudges||{};
  const adopt=(c,name)=>{if(c.squad&&c.squad.length&&!c.teamId){const ids=c.squad.map(p=>p.id).join();let tm=j.teams.find(x=>x.squad.map(p=>p.id).join()===ids);
   if(!tm){tm={id:uid(),name,squad:c.squad};j.teams.push(tm)}c.teamId=tm.id}delete c.squad};
  adopt(j.quick,'My team');j.seasons.forEach(s=>adopt(s,s.name+' squad'));
  [j.quick,...j.seasons].forEach(c=>c.games.forEach(g=>{g.caps=g.caps||{}}));
- j.email=j.email||{on:false,to:''};if(j.sound===undefined)j.sound=true;if(j.potm===undefined)j.potm=true;j.teams.forEach(t=>{t.matches=t.matches||{}});j.v=2;return j}
+ j.email=j.email||{on:false,to:''};if(j.sound===undefined)j.sound=true;if(j.potm===undefined)j.potm=true;if(!j.look)j.look='pro';j.teams.forEach(t=>{t.matches=t.matches||{}});j.v=2;return j}
 function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v)return fix(j)}catch(e){}return blank()}
 let S=load();
 let V={p:'home'};
@@ -349,7 +430,7 @@ function home(){
  <button class="choice c1" data-act="quick"><h2>Single game</h2><p>Plan one match with any of your teams. No season to set up.</p><span>${S.quick.games.length?'Carry on':'Start'}</span></button>
  <button class="choice c2" data-act="newSeason"><h2>Season</h2><p>Plan every match and keep minutes fair across the whole season.</p><span>Start a new season</span></button></div></section>
  <section class="band"><h2>Your seasons</h2>${ss.length?`<div class="list" style="margin-top:12px">${ss.map(s=>`<button class="item" data-act="openCtx" data-id="${s.id}"><b>${esc(s.name)}</b><span class="mute">${esc(teamOf(s)?teamOf(s).name:'No team')}</span><span class="chip">${s.games.filter(g=>g.played).length} played</span></button>`).join('')}</div>`:`<p class="mute">No seasons yet. Start one above.</p>`}</section>
- <section>${emailCard('home')}<div class="card"><h3>Player of the match</h3><p class="note">Pick a player of the match after each game and keep count of who has won it, so everyone gets their turn.</p>${seg('potmOn',[[1,'Yes'],[0,'No']],S.potm?1:0,'x')}</div></section>
+ <section>${emailCard('home')}<div class="card"><h3>Player of the match</h3><p class="note">Pick a player of the match after each game and keep count of who has won it, so everyone gets their turn.</p>${seg('potmOn',[[1,'Yes'],[0,'No']],S.potm?1:0,'x')}</div><div class="card"><h3>App look</h3><p class="note">Choose how the app looks. Your teams and games stay exactly the same.</p><div class="lookpick">${[['pro','New look','lk-pro'],['classic','Classic look','lk-classic']].map(o=>`<button class="${(S.look||'pro')===o[0]?'on':''}" data-act="look" data-v="${o[0]}" aria-pressed="${(S.look||'pro')===o[0]}"><i class="${o[2]}"></i>${o[1]}</button>`).join('')}</div></div></section>
  <section><details class="card"><summary>Back up or move your data</summary><p class="note">Everything saves automatically. To keep a spare copy, tap Copy and paste it into an email or note. To restore, paste a copy into the box and tap Restore.</p><div class="row"><button class="btn" data-act="copy">Copy my data</button></div><p></p><textarea id="bk" placeholder="Paste a backup here" aria-label="Backup text"></textarea><p></p><button class="btn ${V.arm==='restore'?'warn':''}" data-act="restore">${V.arm==='restore'?'Tap again: this replaces everything':'Restore from backup'}</button></details></section>`}
 function squadView(){const tm=curTeam();if(!tm)return home();
  return`<section class="band"><label><small>Team name</small><input data-f="tmname" value="${esc(tm.name)}" placeholder="e.g. Under 9s Blue" style="max-width:420px;font-size:20px"></label>
@@ -546,8 +627,9 @@ function beep(n,freq){if(!S.sound)return;try{AC=AC||new (window.AudioContext||wi
 function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
 let WL=null;async function wake(on){try{if(on&&navigator.wakeLock&&!WL)WL=await navigator.wakeLock.request('screen');if(!on&&WL){WL.release();WL=null}}catch(e){}}
 const variety=s=>{if(!s||s.tot<60)return'';const top=['DEF','MID','FWD'].map(p=>[p,s[p]/s.tot]).sort((a,b)=>b[1]-a[1])[0];return top[1]>.75?` <span class="chip">mostly ${PN[top[0]].toLowerCase()}</span>`:''};
+function applyLook(){document.documentElement.dataset.look=S.look==='classic'?'classic':'pro';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.look==='classic'?'#2b8a3e':'#0b1d33'}
 function render(){
- $('back').hidden=V.p==='home';
+ applyLook();$('back').hidden=V.p==='home';
  const views={home,squad:squadView,pick:pickView,ctx:ctxView,game:gameView};
  $('app').innerHTML=(views[V.p]||home)();
  updClock()}
@@ -643,6 +725,7 @@ const ACT={
  emailOn(d){S.email.on=d.v==='1';save();render()},
  finish(){const g=game();g.finished=Date.now();recordMatch(ctx(),g);save();sendReport(true);toast('Game saved')},
  adv(){S.adv=!S.adv;save();render()},
+ look(d){S.look=d.v==='classic'?'classic':'pro';save();render();toast(S.look==='classic'?'Classic look on':'New look on')},
  gkTurn(d){const c=ctx();c.gkTurn=d.v==='1';save();render()},
  toggleNotes(){V.openNotes=!V.openNotes},
  note(d){const g=game();g.notes=g.notes||{};const n=g.notes[d.id]=Object.assign({g:0,a:0,e:0},g.notes[d.id]);n[d.k]=Math.max(0,n[d.k]+ +d.v);V.openNotes=true;save();render()},
