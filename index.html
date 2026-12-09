@@ -238,6 +238,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .lookpick i{display:block;height:46px;border-radius:8px}
 .lookpick .lk-pro{background:linear-gradient(135deg,#0b1d33,#163a63 60%,#0f8a4b);box-shadow:inset 0 -6px 0 #c6f432}
 .lookpick .lk-classic{background:#2b8a3e;box-shadow:inset 0 -6px 0 #ffd43b}
+#toast{max-width:min(92vw,520px);text-align:center;white-space:normal;line-height:1.35}
+.btn.dim{opacity:.55;box-shadow:none}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg>Fair Play</span><span id="sync">Saved on this phone</span></header>
 <main id="app"><p class="band">Loading your team…</p></main>
@@ -277,7 +279,7 @@ function load(){try{const j=JSON.parse(localStorage.getItem(KEY));if(j&&j.v)retu
 let S=load();
 let V={p:'home'};
 const $=id=>document.getElementById(id);
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2400)};
+const toast=(m,ms)=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms||2400)};
 const setSync=m=>{$('sync').textContent=m};
 
 /* ---------- saving: this device always, plus your Claude account when available ---------- */
@@ -336,7 +338,7 @@ function gkTurn(c,g,ids){if(c.single||!c.gkTurn)return null;const ss=seasonStats
  c.games.filter(x=>x.played&&x.blocks&&x.id!==g.id).forEach(x=>{const st=gameStats(c,x);cand.forEach(id=>{if(st[id]&&st[id].GK>0)gkg[id]++})});
  const min=Math.min(...cand.map(id=>gkg[id]));const pool=cand.filter(id=>gkg[id]===min);return{id:pool[Math.floor(Math.random()*pool.length)],times:min}}
 function makePlan(c,g,from){
- from=from||0;if(!from||!g.pset)g.pset=clone(g.set);const set=g.pset;
+ from=from||0;if(!g.set)g.set=clone(c.set);if(!from||!g.pset)g.pset=clone(g.set);const set=g.pset;
  const sl=slots(set),N=sl.length,lens=from?g.blocks.map(b=>b.len):blockLens(set.len,partsOf(set));
  const ids=g.avail.filter(id=>player(c,id));
  const out=g.out||{},late=g.late||{};
@@ -447,11 +449,11 @@ function ctxView(){const c=ctx();if(!c)return home();const n=sq(c).length;
  if(c.single)return`<section class="band"><h1>Single game</h1><p class="mute">Three quick steps.</p>
  <div class="card"><h2>1. Pick your team</h2>${teamChooser(c)}</div>
  <div class="card"><h2>2. Match settings</h2>${settingsHTML(c.set,'ctx')}</div>
- <div class="row"><button class="btn go big" data-act="openQuick" ${n?'':'disabled'}>3. Plan the game</button>${n?'':'<span class="note">Pick a team with players first.</span>'}</div></section>`;
+ <div class="row"><button class="btn go big${n?'':' dim'}" data-act="openQuick" ${n?'':'data-why="Add players to your team first, then tap this."'}>3. Plan the game</button>${n?'':'<span class="note">Pick a team with players first.</span>'}</div></section>`;
  const tabs=[['games','Games'],['table','Season table'],...(S.potm?[['potm','Awards']]:[]),['team','Team'],['set','Settings']];const tab=V.tab||'games';
  let body='';
  if(tab==='games'){const gl=[...c.games].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-  body=`<div class="row"><button class="btn go big" data-act="newGame" ${n?'':'disabled'}>Plan a new game</button>${n?'':'<span class="note">Add players to the team first.</span>'}</div>
+  body=`<div class="row"><button class="btn go big${n?'':' dim'}" data-act="newGame" ${n?'':'data-why="Add players to the team first, then tap this."'}>Plan a new game</button>${n?'':'<span class="note">Add players to the team first.</span>'}</div>
   <div class="list" style="margin-top:16px">${gl.map(g=>`<button class="item" data-act="openGame" data-id="${g.id}"><b>${g.opp?'vs '+esc(g.opp):'Game'}</b><span class="mute">${esc(g.date||'')}</span><span class="chip ${g.played?'done':''}">${g.played?'Played':g.blocks?'Planned':'Not planned'}</span></button>`).join('')||'<p class="mute">No games yet.</p>'}</div>`}
  if(tab==='table'){const st=seasonStats(c);const rows=sq(c).map(p=>({p,s:st[p.id]})).sort((a,b)=>(a.s.tot-a.s.fair)-(b.s.tot-b.s.fair));const k=c.games.filter(g=>g.played).length;
   body=k?`<p>Across <b>${k}</b> played game${k>1?'s':''}. "Vs fair" shows minutes above or below each child's fair share, so anyone in red gets extra time in the next plan.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Games</th><th class="n">Minutes</th><th class="n">Vs fair</th><th>Positions</th>${POS.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">1st choice</th><th class="n">Goals</th><th class="n">Assists</th></tr></thead><tbody>${rows.map(({p,s})=>`<tr><td><b>${esc(p.name||'No name')}</b>${variety(s)}</td><td class="n">${s.games}</td><td class="n">${s.tot}</td><td class="n">${diff(s.tot-s.fair)}</td><td>${bar(s)}</td>${POS.map(x=>`<td class="n">${s[x]||'–'}</td>`).join('')}<td class="n">${s.tot?Math.round(s.fav/s.tot*100)+'%':'–'}</td><td class="n">${s.goals||'–'}</td><td class="n">${s.ast||'–'}</td></tr>`).join('')}</tbody></table></div>${legend()}<p class="note">A "mostly" label means a player has spent over 75% of their time in one area. The planner gently moves them around, unless it's their favourite.</p>`
@@ -492,7 +494,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
   const free=live.filter(id=>!capOf(g,id)),capped=live.filter(id=>capOf(g,id));const tots=(free.length?free:live).map(id=>st[id].tot);const lo=Math.min(...tots),hi=Math.max(...tots);
   const rows=live.map(id=>({id,s:st[id]})).sort((a,b)=>b.s.tot-a.s.tot);
   plan=`${g.stale?`<div class="banner"><b>This game is marked as played, so its plan wasn't changed.</b> Make a new plan if you want to.<button class="btn go small" data-act="plan">Make new plan</button></div>`:''}
-  <p class="headline">${capped.length&&free.length?'Everyone else plays ':'Everyone plays '}${lo===hi?`${lo} minutes.`:`${lo} to ${hi} minutes.`}</p>
+  <p class="headline" style="scroll-margin-top:80px">${capped.length&&free.length?'Everyone else plays ':'Everyone plays '}${lo===hi?`${lo} minutes.`:`${lo} to ${hi} minutes.`}</p>
   <p class="note">${capped.length?`Limited: ${capped.map(id=>`${esc(pname(c,id))} ${st[id].tot} of ${capOf(g,id)} min`).join(', ')}. `:''}${!capped.length?`Fair share is ${Math.round(fm[live[0]]||0)} min each with ${live.length} players.`:''}${lo!==hi?` It can't be exact because the game splits into ${g.blocks.length} parts${c.single?'':', so the extra time goes to players behind on season minutes'}.`:''}</p>
   <div class="clock${V.alert?' alert':''}"><b id="clk">00:00</b><span class="info" id="clkInfo"></span><button class="btn go" data-act="clock">${g.clock&&g.clock.run?'Pause':'Start match clock'}</button><button class="btn ${V.arm==='clock'?'warn':''}" data-act="clockReset">${V.arm==='clock'?'Tap again':'Reset'}</button><button class="btn" data-act="sound" aria-pressed="${!!S.sound}">${S.sound?'Sound on':'Sound off'}</button></div>${g.gk&&!c.single&&c.gkTurn?`<p class="note"><b>Goalkeeper turn:</b> ${esc(pname(c,g.gk.id))} goes in goal for the first part (in goal ${g.gk.times} time${g.gk.times===1?'':'s'} before this season).</p>`:''}
   <div class="tabs seg">${[['all','Whole game'],...g.blocks.map((b,i)=>[i,`${startMin(g,i)}–${startMin(g,i)+b.len}'`])].map(([k,l])=>`<button class="${String(tab)===String(k)?'on':''}" data-act="view" data-t="${k}">${l}</button>`).join('')}</div>
@@ -510,7 +512,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
  ${on&&(S.adv||pl.length)?`<div class="pplan">${pl.length?`<span><b>Plan:</b> ${pl.map(x=>`${posLabel(x.v)} ${x.m}'`).join(' → ')}</span>`:''}<button class="linkbtn" data-act="planOpen" data-id="${p.id}">${V.openPlan===p.id?'Close':pl.length?'Change':'Set positions and times'}</button></div>${V.openPlan===p.id?planEditor(g,p):''}`:''}</div>`}).join('')}</div>
  <p class="note">${g.avail.length} playing, ${N} on the pitch at once.${g.avail.length<N?' <b class="off-c">Not enough players to fill every position, so a midfield spot stays empty.</b>':''} Minutes go in whole parts of the game, so a limit that falls mid-part is rounded down.</p>
  <div class="setsum"><div><span class="lab">Match settings for this game</span><b>${esc(setSum(g.set))}</b></div><button class="btn small" data-act="toStep">Change</button></div>
- <p style="margin-top:14px"><button class="btn go big" data-act="plan" ${g.avail.length?'':'disabled'}>${g.blocks?'Shuffle a new plan':'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
+ <p style="margin-top:14px"><button class="btn go big${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?'Shuffle a new plan':'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
  ${plan}
  ${c.single?'':`<p style="margin-top:30px"><button class="btn ${V.arm==='game'?'warn':''}" data-act="delGame">${V.arm==='game'?'Tap again to delete this game':'Delete this game'}</button></p>`}</section>`}
 
@@ -695,14 +697,14 @@ const ACT={
  newGame(){const c=ctx(),g=newGame(c);c.games.push(g);save();go({p:'game',cid:c.id,gid:g.id,step:'set'})},
  toStep(){V.step='set';render();window.scrollTo(0,0)},
  stepOK(){V.step=null;render();window.scrollTo(0,0)},
- openGame(d){go({p:'game',cid:V.cid,gid:d.id})},
+ openGame(d){const c=ctx(),g=c&&c.games.find(x=>x.id===d.id);if(g&&!g.played){const ids=sq(c).map(p=>p.id),known=g.known||g.avail.slice();const add=ids.filter(id=>!known.includes(id)&&!g.avail.includes(id));g.avail=g.avail.filter(id=>ids.includes(id)).concat(add);g.known=ids;if(add.length&&g.blocks)refresh(g,true);save()}go({p:'game',cid:V.cid,gid:d.id})},
  openQuick(){const c=S.quick;let g=c.games[0];
   if(!g){g=newGame(c);c.games=[g]}
   else{const ids=sq(c).map(p=>p.id),known=g.known||ids;const avail=[...g.avail.filter(id=>ids.includes(id)),...ids.filter(id=>!known.includes(id))];
    if(JSON.stringify(g.set)!==JSON.stringify(c.set)||avail.join()!==g.avail.join()){g.set=clone(c.set);g.avail=avail;refresh(g,true)}}
   g.known=sq(c).map(p=>p.id);save();go({p:'game',cid:'quick',gid:g.id})},
  avail(d){const g=game();g.avail=g.avail.includes(d.id)?g.avail.filter(x=>x!==d.id):[...g.avail,d.id];refresh(g);save();render()},
- plan(){const c=ctx(),g=game();g.out={};g.late={};if(g.finished){g.finished=null;g.potm=null;g.akey=uid();g.emailed=null}makePlan(c,g);g.clock={run:false,acc:0,t0:0};V.tab='all';V.sel=null;V.slot=null;V.live=undefined;save();render();toast('Plan ready')},
+ plan(){const c=ctx(),g=game();g.out={};g.late={};if(g.finished){g.finished=null;g.potm=null;g.akey=uid();g.emailed=null}makePlan(c,g);g.clock={run:false,acc:0,t0:0};V.tab='all';V.sel=null;V.slot=null;V.live=undefined;save();render();toast('Plan ready');const h=document.querySelector('.headline');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},
  view(d){V.tab=d.t==='all'?'all':+d.t;V.sel=null;V.slot=null;render()},
  slot(d){V.slot=V.slot===+d.i?null:+d.i;render()},
  slotDone(){V.slot=null;V.sel=null;render()},
@@ -747,8 +749,8 @@ const ACT={
  restore(d,prev){let j;try{j=JSON.parse($('bk').value)}catch(e){return toast('That doesn\'t look like a Fair Play backup')}
   if(!j||!j.v)return toast('That doesn\'t look like a Fair Play backup');if(!armed('restore',prev)){$('bk').value=JSON.stringify(j);return}S=fix(j);save();go({p:'home'});toast('Backup restored')}
 };
-document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const a=el.dataset.act,prev=V.arm;V.arm=null;
- if(ACT[a])ACT[a](el.dataset,prev);else if(prev)render()});
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;if(el.dataset.why){toast(el.dataset.why,5000);return}const a=el.dataset.act,prev=V.arm;V.arm=null;
+ try{if(ACT[a])ACT[a](el.dataset,prev);else if(prev)render()}catch(err){console.error(err);toast('Sorry, that did not work ('+(err&&err.message||err)+'). Please screenshot this for Claude.',8000);try{render()}catch(e2){}}});
 const F={
  pname(el){const p=curTeam().squad.find(x=>x.id===el.dataset.id);if(p){p.name=el.value;save()}},
  pref(el){const p=curTeam().squad.find(x=>x.id===el.dataset.id);if(p){p.p[+el.dataset.k]=el.value;save()}},
