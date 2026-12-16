@@ -240,6 +240,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .lookpick .lk-classic{background:#2b8a3e;box-shadow:inset 0 -6px 0 #ffd43b}
 #toast{max-width:min(92vw,520px);text-align:center;white-space:normal;line-height:1.35}
 .btn.dim{opacity:.55;box-shadow:none}
+.offbtn{width:100%;margin:4px 0 6px;font-size:18px}
+.offcard{border:2px solid #e03131}
+.offgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px;margin-top:8px}
+.offp{min-height:60px;border-radius:12px;border:2px solid #e03131;background:#fff5f5;color:#a61e1e;font:800 17px Nunito,sans-serif;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:8px 12px;text-align:left}
+.offp small{font-size:12px;font-weight:700;color:#c92a2a;opacity:.8}
+:root[data-look=pro] .offp{font-family:Barlow,system-ui,sans-serif;border-radius:10px}
+.planwrap{scroll-margin-top:80px}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg>Fair Play</span><span id="sync">Saved on this phone</span></header>
 <main id="app"><p class="band">Loading your team…</p></main>
@@ -497,7 +504,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
   <p class="headline" style="scroll-margin-top:80px">${capped.length&&free.length?'Everyone else plays ':'Everyone plays '}${lo===hi?`${lo} minutes.`:`${lo} to ${hi} minutes.`}</p>
   <p class="note">${capped.length?`Limited: ${capped.map(id=>`${esc(pname(c,id))} ${st[id].tot} of ${capOf(g,id)} min`).join(', ')}. `:''}${!capped.length?`Fair share is ${Math.round(fm[live[0]]||0)} min each with ${live.length} players.`:''}${lo!==hi?` It can't be exact because the game splits into ${g.blocks.length} parts${c.single?'':', so the extra time goes to players behind on season minutes'}.`:''}</p>
   <div class="clock${V.alert?' alert':''}"><b id="clk">00:00</b><span class="info" id="clkInfo"></span><button class="btn go" data-act="clock">${g.clock&&g.clock.run?'Pause':'Start match clock'}</button><button class="btn ${V.arm==='clock'?'warn':''}" data-act="clockReset">${V.arm==='clock'?'Tap again':'Reset'}</button><button class="btn" data-act="sound" aria-pressed="${!!S.sound}">${S.sound?'Sound on':'Sound off'}</button></div>${g.gk&&!c.single&&c.gkTurn?`<p class="note"><b>Goalkeeper turn:</b> ${esc(pname(c,g.gk.id))} goes in goal for the first part (in goal ${g.gk.times} time${g.gk.times===1?'':'s'} before this season).</p>`:''}
-  <div class="tabs seg">${[['all','Whole game'],...g.blocks.map((b,i)=>[i,`${startMin(g,i)}–${startMin(g,i)+b.len}'`])].map(([k,l])=>`<button class="${String(tab)===String(k)?'on':''}" data-act="view" data-t="${k}">${l}</button>`).join('')}</div>
+  ${offPanel(c,g)}<div class="tabs seg">${[['all','Whole game'],...g.blocks.map((b,i)=>[i,`${startMin(g,i)}–${startMin(g,i)+b.len}'`])].map(([k,l])=>`<button class="${String(tab)===String(k)?'on':''}" data-act="view" data-t="${k}">${l}</button>`).join('')}</div>
   <div class="planwrap"><div>${tab==='all'?pitchAll(c,g):pitchBlock(c,g,tab)}${legend()}</div>
   <div>${tab==='all'?`<h3>Change plan</h3>${g.blocks.map((b,i)=>changeHTML(c,g,i)).join('')}`:`<h3>${tab===0?'Starting line-up':'This change'}</h3>${changeHTML(c,g,tab)}${tab<g.blocks.length-1?`<button class="btn small" data-act="view" data-t="${tab+1}">Next part</button>`:''}`}</div></div>
   <h2 style="margin-top:28px">Minutes by player</h2>
@@ -618,6 +625,17 @@ const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
 function shareHTML(c,g){const t=parentText(c,g);
  return`<div class="card"><h3>Share with parents</h3><p class="note">A short, friendly summary: minutes, player of the match, goals and your comment.</p>
  <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="copyParents">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
+function offPanel(c,g){const bi=curPart(g),out=g.out||{},late=g.late||{};const from=startMin(g,bi);
+ if(!V.offOpen)return`<button class="btn warn big offbtn" data-act="offOpen">🩹 Injury or take a player off</button>`;
+ const here=id=>out[id]===undefined&&!(late[id]!==undefined&&bi<late[id]);
+ const live=g.avail.filter(id=>player(c,id)&&here(id));const onNow=(g.blocks[bi]||{on:[]}).on;
+ const sorted=[...live.filter(id=>onNow.includes(id)),...live.filter(id=>!onNow.includes(id))];
+ const offs=Object.keys(out).filter(id=>player(c,id));const absent=sq(c).filter(p=>!g.avail.includes(p.id));
+ return`<div class="card offcard"><div class="row" style="justify-content:space-between"><h3>Take a player off</h3><button class="btn small" data-act="offOpen">Close</button></div>
+ <p class="note">Tap who is coming off. They sit out from <b>${from} min</b> to the end, and everyone else's minutes and positions are worked out again from that point. Earlier parts stay as they were.${g.clock&&g.clock.run?'':' Tip: start the match clock so the app knows the current time.'}</p>
+ <div class="offgrid">${sorted.map(id=>`<button class="offp" data-act="offFrom" data-id="${id}"><b>${esc(pname(c,id))}</b><small>${onNow.includes(id)?'On the pitch':'On the bench'}</small></button>`).join('')||'<span class="note">Nobody left to take off.</span>'}</div>
+ ${offs.length?`<p class="lab" style="margin-top:14px">Off for the rest of the game. Tap to bring back</p><div class="avail">${offs.map(id=>`<button class="off" data-act="backFrom" data-id="${id}">${esc(pname(c,id))} · bring back</button>`).join('')}</div>`:''}
+ ${absent.length?`<p class="lab" style="margin-top:14px">Late arrival? Tap to add them from now</p><div class="avail">${absent.map(p=>`<button class="off potm" data-act="lateFrom" data-id="${p.id}">+ ${esc(p.name||'No name')}</button>`).join('')}</div>`:''}</div>`}
 function midHTML(c,g,bi){const out=g.out||{},late=g.late||{};const sel=V.sel&&player(c,V.sel)?V.sel:null;
  const offs=Object.keys(out).filter(id=>player(c,id));const absent=sq(c).filter(p=>!g.avail.includes(p.id));
  return`<div class="card midg"><h3>Changes during the game</h3><p class="note">Anything you do here changes the plan from ${startMin(g,bi)} min onwards. Earlier parts stay as they are.</p>
@@ -666,7 +684,7 @@ function setSpell(el,f){const g=game(),id=el.dataset.id,k=+el.dataset.k;g.plans=
  if(f==='m'){a[k].m=clamp(Math.round(+el.value)||0,0,g.set.len);if(a[k].m&&!a[k].v)a[k].v=prefsOf(player(ctx(),id))[k]||prefsOf(player(ctx(),id))[0]}else a[k].v=el.value;
  refresh(g);save();render()}
 const curPart=g=>typeof V.tab==='number'?V.tab:(g.clock&&(g.clock.run||g.clock.acc)?partAt(g,elapsed(g)):0);
-function midChange(fn,msg){const c=ctx(),g=game();const bi=curPart(g);fn(g);makePlan(c,g,bi);V.sel=null;V.slot=null;V.tab=bi;save();render();toast(msg)}
+function midChange(fn,msg){const c=ctx(),g=game();const bi=curPart(g);fn(g);makePlan(c,g,bi);V.sel=null;V.slot=null;V.tab=bi;save();render();toast(msg);const w=document.querySelector('.planwrap');if(w)w.scrollIntoView({behavior:'smooth',block:'start'})}
 function copyText(t,ok){try{navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Copy was blocked on this device'))}catch(e){toast('Copy was blocked on this device')}}
 const ACT={
  back(){if(V.ret)return go(V.ret);if(V.p==='game')go({p:'ctx',cid:V.cid,tab:'games'});else go({p:'home'})},
@@ -734,9 +752,10 @@ const ACT={
  effort(d){const g=game();g.notes=g.notes||{};const n=g.notes[d.id]=Object.assign({g:0,a:0,e:0},g.notes[d.id]);n.e=n.e===+d.v?0:+d.v;V.openNotes=true;save();render()},
  copyParents(){copyText(parentText(ctx(),game()),'Copied. Paste it into WhatsApp.')},
  copyAsk(){copyText(askText(ctx(),game()),'Copied. Paste it into your parents group.')},
- offFrom(d){midChange(g=>{g.out=g.out||{};g.out[d.id]=curPart(g)},pname(ctx(),d.id)+' is off. Plan updated.')},
- backFrom(d){midChange(g=>{delete g.out[d.id]},pname(ctx(),d.id)+' is back in the plan.')},
- lateFrom(d){midChange(g=>{g.avail.push(d.id);g.late=g.late||{};g.late[d.id]=curPart(g)},pname(ctx(),d.id)+' added from now.')},
+ offOpen(){V.offOpen=!V.offOpen;render()},
+ offFrom(d){V.offOpen=false;midChange(g=>{g.out=g.out||{};g.out[d.id]=curPart(g)},pname(ctx(),d.id)+' is off. Plan updated.')},
+ backFrom(d){V.offOpen=false;midChange(g=>{delete g.out[d.id]},pname(ctx(),d.id)+' is back in the plan.')},
+ lateFrom(d){V.offOpen=false;midChange(g=>{g.avail.push(d.id);g.late=g.late||{};g.late[d.id]=curPart(g)},pname(ctx(),d.id)+' added from now.')},
  potmOn(d){S.potm=d.v==='1';save();render()},
  potm(d){const c=ctx(),g=game();g.potm=g.potm===d.id?null:d.id;recordMatch(c,g);save();render();if(g.potm)toast(pname(c,g.potm)+' is player of the match')},
  sendNow(){sendReport(true)},
