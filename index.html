@@ -247,6 +247,9 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .offp small{font-size:12px;font-weight:700;color:#c92a2a;opacity:.8}
 :root[data-look=pro] .offp{font-family:Barlow,system-ui,sans-serif;border-radius:10px}
 .planwrap{scroll-margin-top:80px}
+.pickbox{margin-top:10px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+.avail button small.pk{font-size:12px;font-weight:600;opacity:.8}
+.lineup .seg{margin-top:6px}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg>Fair Play</span><span id="sync">Saved on this phone</span></header>
 <main id="app"><p class="band">Loading your team…</p></main>
@@ -382,7 +385,12 @@ function makePlan(c,g,from){
   const arr=assign(c,sl,on,pm,prev,len,ss,forced[bi]);
   arr.forEach((id,i)=>{if(id){mins[id]+=len;pm[id][sl[i].pos]+=len}});
   blocks.push({len,on:arr});prev=arr});
- g.blocks=blocks;g.stale=false}
+ g.blocks=blocks;g.stale=false;
+ if(!from&&g.startOn&&g.start){const ln=startLineup(c,g,sl);if(ln){const auto=blocks[0].on;const fill=auto.filter(id=>id&&!ln.includes(id));
+  g.blocks[0].on=ln.map(id=>id||fill.shift()||null);if(g.blocks.length>1)makePlan(c,g,1)}}}
+function startLineup(c,g,sl){const st=g.start;if(!Array.isArray(st)||st.length!==sl.length)return null;const out=g.out||{},late=g.late||{};
+ const ok=id=>id&&player(c,id)&&g.avail.includes(id)&&!(out[id]!==undefined&&out[id]<=0)&&!(late[id]>0);
+ const ln=st.map(id=>ok(id)?id:null);return ln.some(Boolean)?ln:null}
 function assign(c,sl,ids,pm,prev,len,ss,fx){
  const N=sl.length;fx=fx||{};
  const sc=(id,i)=>{if(!id)return{GK:-50,DEF:0,MID:.6,FWD:.3}[sl[i].pos]+i/1000;const p=player(c,id),pos=sl[i].pos,f=prefFit(p,sl[i]);
@@ -519,6 +527,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
  ${on&&(S.adv||pl.length)?`<div class="pplan">${pl.length?`<span><b>Plan:</b> ${pl.map(x=>`${posLabel(x.v)} ${x.m}'`).join(' → ')}</span>`:''}<button class="linkbtn" data-act="planOpen" data-id="${p.id}">${V.openPlan===p.id?'Close':pl.length?'Change':'Set positions and times'}</button></div>${V.openPlan===p.id?planEditor(g,p):''}`:''}</div>`}).join('')}</div>
  <p class="note">${g.avail.length} playing, ${N} on the pitch at once.${g.avail.length<N?' <b class="off-c">Not enough players to fill every position, so a midfield spot stays empty.</b>':''} Minutes go in whole parts of the game, so a limit that falls mid-part is rounded down.</p>
  <div class="setsum"><div><span class="lab">Match settings for this game</span><b>${esc(setSum(g.set))}</b></div><button class="btn small" data-act="toStep">Change</button></div>
+ ${lineupCard(c,g)}
  <p style="margin-top:14px"><button class="btn go big${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?'Shuffle a new plan':'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
  ${plan}
  ${c.single?'':`<p style="margin-top:30px"><button class="btn ${V.arm==='game'?'warn':''}" data-act="delGame">${V.arm==='game'?'Tap again to delete this game':'Delete this game'}</button></p>`}</section>`}
@@ -578,6 +587,16 @@ function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
 /* ---------- per-player position plans ---------- */
 const planOf=(g,id)=>((g.plans||{})[id]||[]).filter(x=>x&&x.m>0&&x.v);
 const planTotal=pl=>pl.reduce((a,x)=>a+x.m,0);
+function lineupCard(c,g){const sl=slots(g.set),N=sl.length;const on=!!g.startOn;
+ if(!Array.isArray(g.start)||g.start.length!==N)g.start=Array(N).fill(null);
+ const live=g.avail.filter(id=>player(c,id));const st=g.start.map(id=>id&&live.includes(id)?id:null);const n=st.filter(Boolean).length;
+ let body='';
+ if(on){const pk=V.pickSlot;
+  body=`<p class="note">Tap a position on the pitch, then tap who starts there. Any position you leave empty is filled for you. After kick-off, the app plans the changes so everyone still ends up with fair minutes.</p>
+  <div class="pitch" style="max-width:360px;margin-top:8px">${LINES}${sl.map((s,i)=>{const id=st[i];return`<button class="tok${pk===i?' sel':''}" data-act="pickSlot" data-i="${i}" style="left:${s.px}%;top:${s.py}%;width:${s.w}%" aria-label="${kname(s.k)}${id?', '+esc(pname(c,id)):', empty'}"><span class="dot ${s.pos}">${id?esc(initials(pname(c,id))):CODE[s.k]}</span><span class="nm${id?'':' s'}">${id?esc(pname(c,id)):'Tap to pick'}</span></button>`}).join('')}</div>
+  ${pk!==undefined&&pk!==null&&sl[pk]?`<div class="pickbox"><p class="lab">Who starts at ${esc(kname(sl[pk].k))}?</p><div class="avail">${live.map(id=>{const p=player(c,id);const at=st.indexOf(id);const fav=prefsOf(p).slice(0,3).map(posLabel).join(', ');return`<button class="${at===pk?'':'off potm'}" data-act="pickWho" data-id="${id}">${esc(pname(c,id))}<small class="pk"> ${at>=0&&at!==pk?'· at '+CODE[sl[at].k]:'· '+esc(fav)}</small></button>`}).join('')}${st[pk]?`<button class="off" data-act="pickWho" data-id="">Leave empty</button>`:''}</div></div>`:''}
+  <div class="row" style="margin-top:10px"><span class="note">${n} of ${N} picked.</span>${n?`<button class="btn small" data-act="pickClear">Clear line-up</button>`:''}</div>`}
+ return`<div class="card lineup"><h3>Starting line-up</h3>${seg('startOn',[[0,'Let the app pick'],[1,'I\'ll pick my starters']],on?1:0,'x')}${body}</div>`}
 const posLabel=v=>v==='GK'?'GK':CODE[v]||v;
 const prefsOf=p=>{const u=[...new Set(p.p.filter(Boolean))];return u.length?u:['GK','DEF-L','DEF-C','DEF-R','MID-L','MID-C','MID-R','FWD-L','FWD-C','FWD-R']};
 function planEditor(g,p){const raw=(g.plans||{})[p.id]||[];const opts=prefsOf(p);const len=g.set.len;const pl=planOf(g,p.id);const tot=planTotal(pl);
@@ -735,6 +754,7 @@ const ACT={
   const i=b.on.indexOf(V.sel),j=b.on.indexOf(d.id);
   if(i<0&&j<0){V.sel=d.id;V.slot=null;return render()}
   if(i>=0&&j>=0)[b.on[i],b.on[j]]=[b.on[j],b.on[i]];else if(i>=0)b.on[i]=d.id;else b.on[j]=V.sel;
+  if(V.tab===0&&g.blocks.length>1&&!g.played&&!(g.clock&&(g.clock.run||g.clock.acc))){g.startOn=true;g.start=b.on.slice();makePlan(ctx(),g,1);toast('Starting line-up saved. Changes re-planned for fair minutes.')}
   V.sel=null;V.slot=null;save();render()},
  clock(){const g=game();const c=g.clock=g.clock||{run:false,acc:0,t0:0};if(c.run){c.acc+=Date.now()-c.t0;c.run=false;wake(false)}else{c.t0=Date.now();c.run=true;V.live=undefined;V.warned=undefined;beep(1,520);wake(true)}save();render()},
  sound(){S.sound=!S.sound;save();render();if(S.sound)beep(1,520)},
@@ -752,6 +772,12 @@ const ACT={
  effort(d){const g=game();g.notes=g.notes||{};const n=g.notes[d.id]=Object.assign({g:0,a:0,e:0},g.notes[d.id]);n.e=n.e===+d.v?0:+d.v;V.openNotes=true;save();render()},
  copyParents(){copyText(parentText(ctx(),game()),'Copied. Paste it into WhatsApp.')},
  copyAsk(){copyText(askText(ctx(),game()),'Copied. Paste it into your parents group.')},
+ startOn(d){const g=game();g.startOn=d.v==='1';V.pickSlot=null;refresh(g,true);save();render()},
+ pickSlot(d){V.pickSlot=V.pickSlot===+d.i?null:+d.i;render()},
+ pickWho(d){const g=game(),i=V.pickSlot;if(i===null||i===undefined)return;const id=d.id||null;
+  if(id){const j=g.start.indexOf(id);if(j>=0&&j!==i)g.start[j]=g.start[i]}g.start[i]=id;
+  const nx=g.start.findIndex((x,k)=>k>i&&!x);V.pickSlot=nx>=0?nx:null;refresh(g,true);save();render()},
+ pickClear(){const g=game();g.start=g.start.map(()=>null);V.pickSlot=0;refresh(g,true);save();render()},
  offOpen(){V.offOpen=!V.offOpen;render()},
  offFrom(d){V.offOpen=false;midChange(g=>{g.out=g.out||{};g.out[d.id]=curPart(g)},pname(ctx(),d.id)+' is off. Plan updated.')},
  backFrom(d){V.offOpen=false;midChange(g=>{delete g.out[d.id]},pname(ctx(),d.id)+' is back in the plan.')},
