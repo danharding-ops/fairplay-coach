@@ -268,6 +268,8 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none}
 :root[data-look=pro] .namegrid button{font-family:Barlow,system-ui,sans-serif;border-radius:10px}
 .pickcard{border:2px solid var(--grass)}
 .goalrow{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:4px 0}
+.choices.three{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+@media(max-width:600px){.hero.slim .pitch{display:none}.hero.slim{padding-bottom:22px}}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg>Fair Play</span><span id="sync">Saved on this phone</span></header>
 <main id="app"><p class="band">Loading your team…</p></main>
@@ -456,17 +458,24 @@ const teamItems=(act,extra='')=>S.teams.map(t=>`<button class="item" data-act="$
 
 /* ---------- views ---------- */
 function home(){
- const ss=[...S.seasons].sort((a,b)=>b.created-a.created);
- return`<section class="hero"><div><h1>Equal minutes for every player</h1><p>Save your teams and each child's favourite positions. Fair Play plans who plays where, and when, so every child gets the same time on the pitch in each game and across the season.</p></div>${heroPitch()}</section>
+ return`<section class="hero slim"><div><h1>Fair Play Coach</h1><p>Fair minutes for every child, your own line-ups with every minute counted, and goals, assists and clean sheets. All in one place.</p></div>${heroPitch()}</section>
+ <section class="band"><div class="choices three">
+ <button class="choice c1" data-act="fp"><h2>Fair Play</h2><p>Equal minutes in favourite positions. Plan a single game or a whole season.</p><span>Open</span></button>
+ <button class="choice c3" data-act="kmm"><h2>Keep My Minutes</h2><p>Pick your own team and subs. The app records every player's minutes.</p><span>Open</span></button>
+ <button class="choice c4" data-act="kms"><h2>Keep My Scores</h2><p>Goals, assists and clean sheets in two taps, for a game or a season.</p><span>Open</span></button></div></section>
  <section class="band"><h2>Your teams</h2><p class="mute">Set up each team once. Then pick it whenever you plan a game or a season.</p>
  <div class="list" style="margin-top:12px">${teamItems('openSquad')}</div>
  <p><button class="btn go" data-act="newTeam">Add a team</button></p></section>
+ <section>${emailCard('home')}<div class="card"><h3>App look</h3><p class="note">Choose how the app looks. Your teams and games stay exactly the same.</p><div class="lookpick">${[['pro','New look','lk-pro'],['classic','Classic look','lk-classic']].map(o=>`<button class="${(S.look||'pro')===o[0]?'on':''}" data-act="look" data-v="${o[0]}" aria-pressed="${(S.look||'pro')===o[0]}"><i class="${o[2]}"></i>${o[1]}</button>`).join('')}</div></div></section>
+ <section><details class="card"><summary>Back up or move your data</summary><p class="note">Everything saves automatically. To keep a spare copy, tap Copy and paste it into an email or note. To restore, paste a copy into the box and tap Restore.</p><div class="row"><button class="btn" data-act="copy">Copy my data</button></div><p></p><textarea id="bk" placeholder="Paste a backup here" aria-label="Backup text"></textarea><p></p><button class="btn ${V.arm==='restore'?'warn':''}" data-act="restore">${V.arm==='restore'?'Tap again: this replaces everything':'Restore from backup'}</button></details></section>`}
+function fpView(){
+ const ss=[...S.seasons].sort((a,b)=>b.created-a.created);
+ return`<section class="hero"><div><h1>Equal minutes for every player</h1><p>Save your teams and each child's favourite positions. Fair Play plans who plays where, and when, so every child gets the same time on the pitch in each game and across the season.</p></div>${heroPitch()}</section>
  <section><div class="choices">
  <button class="choice c1" data-act="quick"><h2>Single game</h2><p>Plan one match with any of your teams. No season to set up.</p><span>${S.quick.games.length?'Carry on':'Start'}</span></button>
- <button class="choice c2" data-act="newSeason"><h2>Season</h2><p>Plan every match and keep minutes fair across the whole season.</p><span>Start a new season</span></button><button class="choice c3" data-act="kmm"><h2>Keep My Minutes</h2><p>For elite squads. Pick your own team and subs, and the app records every player's minutes.</p><span>${(S.kmm&&S.kmm.games.length)?'Open':'Start'}</span></button><button class="choice c4" data-act="kms"><h2>Keep My Scores</h2><p>Goals, assists and clean sheets in two taps, for one game or a whole season.</p><span>${(S.kms&&S.kms.comps.length)?'Open':'Start'}</span></button></div></section>
+ <button class="choice c2" data-act="newSeason"><h2>Season</h2><p>Plan every match and keep minutes fair across the whole season.</p><span>Start a new season</span></button></div></section>
  <section class="band"><h2>Your seasons</h2>${ss.length?`<div class="list" style="margin-top:12px">${ss.map(s=>`<button class="item" data-act="openCtx" data-id="${s.id}"><b>${esc(s.name)}</b><span class="mute">${esc(teamOf(s)?teamOf(s).name:'No team')}</span><span class="chip">${s.games.filter(g=>g.played).length} played</span></button>`).join('')}</div>`:`<p class="mute">No seasons yet. Start one above.</p>`}</section>
- <section>${emailCard('home')}<div class="card"><h3>Player of the match</h3><p class="note">Pick a player of the match after each game and keep count of who has won it, so everyone gets their turn.</p>${seg('potmOn',[[1,'Yes'],[0,'No']],S.potm?1:0,'x')}</div><div class="card"><h3>App look</h3><p class="note">Choose how the app looks. Your teams and games stay exactly the same.</p><div class="lookpick">${[['pro','New look','lk-pro'],['classic','Classic look','lk-classic']].map(o=>`<button class="${(S.look||'pro')===o[0]?'on':''}" data-act="look" data-v="${o[0]}" aria-pressed="${(S.look||'pro')===o[0]}"><i class="${o[2]}"></i>${o[1]}</button>`).join('')}</div></div></section>
- <section><details class="card"><summary>Back up or move your data</summary><p class="note">Everything saves automatically. To keep a spare copy, tap Copy and paste it into an email or note. To restore, paste a copy into the box and tap Restore.</p><div class="row"><button class="btn" data-act="copy">Copy my data</button></div><p></p><textarea id="bk" placeholder="Paste a backup here" aria-label="Backup text"></textarea><p></p><button class="btn ${V.arm==='restore'?'warn':''}" data-act="restore">${V.arm==='restore'?'Tap again: this replaces everything':'Restore from backup'}</button></details></section>`}
+ <section><div class="card"><h3>Player of the match</h3><p class="note">Pick a player of the match after each game and keep count of who has won it, so everyone gets their turn.</p>${seg('potmOn',[[1,'Yes'],[0,'No']],S.potm?1:0,'x')}</div></section>`}
 function squadView(){const tm=curTeam();if(!tm)return home();
  return`<section class="band"><label><small>Team name</small><input data-f="tmname" value="${esc(tm.name)}" placeholder="e.g. Under 9s Blue" style="max-width:420px;font-size:20px"></label>
  <h2 style="margin:22px 0 6px">Players</h2>${squadHTML(tm)}${S.potm?awardsHTML(tm):''}
@@ -599,8 +608,8 @@ function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
  else if(m&&m.state==='opened')st='<p class="note">Your email app should open with the report filled in. Press send there. If it didn\'t open, use Copy the report below.</p><p><button class="btn small" data-act="copyReport">Copy the report</button></p>';
  else if(m&&m.state==='fallback'){const r=reportFor(c,g);st=`<div class="banner" style="display:block"><b>${esc(m.why)}</b> You can still send it yourself: <a href="mailto:${encodeURIComponent(e.to||'')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text.slice(0,1800))}">open it in your email app</a>${e.to?' (to '+esc(e.to)+')':''}, or copy it and paste it into an email.<p><button class="btn small" data-act="copyReport">Copy the report</button></p></div>`}
  else if(g.emailed)st=`<p class="note">Report emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.</p>`;
- return`<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>${c.single?'Game finished?':'Match report'}</h3><p class="note">${e.on&&emailOK(e.to)?`The report goes to ${esc(e.to)}${c.single?' when you tap Game finished':' when you tap Mark as played'}.`:'Turn on the report email below to get these details by email.'}</p></div>
- ${c.single?`<button class="btn green" data-act="finish">Game finished</button>`:''}<button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}</div>${emailCard('game')}`}
+ return`<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The report goes to ${esc(e.to)} when you tap Game finished${c.single?'':', and the minutes count towards the season'}.`:`Tap Game finished${c.single?'':' to count the minutes towards the season'}. Turn on the report email below to get the details by email.`}</p></div>
+ <button class="btn green" data-act="finish">${(c.single?g.finished:g.played)?'Finished ✓':'Game finished'}</button><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}</div>${emailCard('game')}`}
 
 /* ---------- per-player position plans ---------- */
 const planOf=(g,id)=>((g.plans||{})[id]||[]).filter(x=>x&&x.m>0&&x.v);
@@ -659,6 +668,8 @@ function parentText(c,g){const st=gameStats(c,g);const tm=teamOf(c);const ids=g.
  if(g.comment)t+=`\n\n${g.comment}`;return t+'\n\nThanks all!'}
 function askText(c,g){const tm=teamOf(c);return`Hi all. ${tm?tm.name:'We'} play${tm?'':''}${g.opp?' '+g.opp:' our next game'} on ${g.date||'the next match day'}. Please reply if your child CAN'T make it, so I can plan fair playing time for everyone. Thanks!`}
 const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+function shareCard(t,note,copyAct){return`<div class="card"><h3>Share with parents</h3><p class="note">${note}</p>
+ <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="${copyAct}">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
 function shareHTML(c,g){const t=parentText(c,g);
  return`<div class="card"><h3>Share with parents</h3><p class="note">A short, friendly summary: minutes, player of the match, goals and your comment.</p>
  <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="copyParents">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
@@ -686,14 +697,14 @@ let WL=null;async function wake(on){try{if(on&&navigator.wakeLock&&!WL)WL=await 
 const variety=s=>{if(!s||s.tot<60)return'';const top=['DEF','MID','FWD'].map(p=>[p,s[p]/s.tot]).sort((a,b)=>b[1]-a[1])[0];return top[1]>.75?` <span class="chip">mostly ${PN[top[0]].toLowerCase()}</span>`:''};
 function applyLook(){document.documentElement.dataset.look=S.look==='classic'?'classic':'pro';const m=document.querySelector('meta[name=theme-color]');if(m)m.content=S.look==='classic'?'#2b8a3e':'#0b1d33'}
 /* ---------- Keep My Minutes: pick your own team and subs, the app keeps the minutes ---------- */
-const KM=()=>{S.kmm=S.kmm||{games:[]};return S.kmm};
+const KM=()=>{S.kmm=S.kmm||{games:[]};S.kmm.seasons=S.kmm.seasons||[];return S.kmm};
 const kgame=()=>KM().games.find(g=>g.id===V.kid);
 const kset=g=>({fmt:g.fmt,form:g.form});
 const kel=g=>{const c=g.clock||{};return(c.acc||0)+(c.run?Date.now()-c.t0:0)};
 const mm=ms=>Math.floor(ms/60000);
-function knew(){const last=KM().games[KM().games.length-1];const tm=(last&&S.teams.find(t=>t.id===last.teamId))||S.teams[0];
+function knew(sid){const se=sid&&kseas(sid);const prev=KM().games.filter(x=>(x.seasonId||null)===(sid||null));const last=prev[prev.length-1]||KM().games[KM().games.length-1];const tm=(se&&S.teams.find(t=>t.id===se.teamId))||(last&&S.teams.find(t=>t.id===last.teamId))||S.teams[0];
  const g={id:uid(),teamId:tm?tm.id:null,date:today(),opp:'',fmt:last?last.fmt:7,form:last?last.form:FORMS[7][0],len:last?last.len:50,
-  avail:tm?tm.squad.map(p=>p.id):[],start:null,on:null,log:[],clock:{run:false,acc:0,t0:0},half:1,status:'setup',emailed:null,created:Date.now()};
+  avail:tm?tm.squad.map(p=>p.id):[],start:null,on:null,log:[],clock:{run:false,acc:0,t0:0},half:1,status:'setup',emailed:null,created:Date.now(),seasonId:sid||null};
  return g}
 /* who was on, where, and for how long */
 function kstats(g,now){const N=slots(kset(g)).length;const st={};const add=id=>st[id]=st[id]||{ms:0,GK:0,DEF:0,MID:0,FWD:0,started:false,subOn:[],subOff:[]};
@@ -705,19 +716,27 @@ function kstats(g,now){const N=slots(kset(g)).length;const st={};const add=id=>s
  const end=now===undefined?kel(g):now;Object.keys(ent).forEach(id=>close(id,end));return st}
 function kon(g){const N=slots(kset(g)).length;const on=(g.start||Array(N).fill(null)).slice(0,N);while(on.length<N)on.push(null);
  for(const ev of g.log){if(ev.type==='sub')on[ev.i]=ev.on||null;else if(ev.type==='swap'){const a=on[ev.i];on[ev.i]=on[ev.j];on[ev.j]=a}}return on}
-function kseason(teamId){const tot={};const done=KM().games.filter(g=>g.teamId===teamId&&g.status==='done');
+const kseas=id=>(KM().seasons||[]).find(x=>x.id===id);
+function kseason(sid){const tot={};const done=KM().games.filter(g=>g.seasonId===sid&&sid&&g.status==='done');
  done.forEach(g=>{const st=kstats(g,g.endMs||kel(g));Object.entries(st).forEach(([id,s])=>{const t=tot[id]=tot[id]||{ms:0,games:0,starts:0};if(s.ms>0||s.started){t.games++;t.ms+=s.ms}if(s.started)t.starts++})});
  return{tot,n:done.length}}
 
-function kmmHome(){const gs=[...KM().games].sort((a,b)=>b.created-a.created);
- const teams=[...new Set(KM().games.filter(g=>g.status==='done').map(g=>g.teamId))].filter(id=>S.teams.find(t=>t.id===id));
+function kTotTable(sid){const se=kseas(sid);const tm=se&&S.teams.find(t=>t.id===se.teamId);if(!tm)return'<p class="note">Pick a team for this season.</p>';const {tot,n}=kseason(sid);
+ const rows=tm.squad.map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms);
+ return`<p class="note">From ${n} finished match${n===1?'':'es'}.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Games</th><th class="n">Starts</th><th class="n">Average</th></tr></thead><tbody>${rows.map(({p,t})=>`<tr><td><b>${esc(p.name||'No name')}</b></td><td class="n">${mm(t.ms)}</td><td class="n">${t.games}</td><td class="n">${t.starts}</td><td class="n">${t.games?Math.round(t.ms/60000/t.games):0}</td></tr>`).join('')}</tbody></table></div>`}
+const kItem=g=>{const tm=S.teams.find(t=>t.id===g.teamId);return`<button class="item" data-act="kOpen" data-id="${g.id}"><b>${esc(tm?tm.name:'No team')}${g.opp?' vs '+esc(g.opp):''}</b><span class="mute">${esc(g.date||'')}</span><span class="chip${g.status==='done'?' done':''}">${g.status==='done'?'Full time':g.status==='live'?'In play':'Setting up'}</span></button>`};
+function kmmHome(){const singles=KM().games.filter(g=>!g.seasonId).sort((a,b)=>b.created-a.created);const seas=[...KM().seasons].sort((a,b)=>b.created-a.created);const need=S.teams.length?'':'data-why="Add a team with players on the home screen first."';
  return`<section class="band"><h1>Keep My Minutes</h1><p class="mute">Pick your own team and make your own subs. The app keeps count of every player's minutes and can email them to you.</p>
- <p><button class="btn go big" data-act="kNew" ${S.teams.length?'':'data-why="Add a team with players on the home screen first."'}>Start a new match</button></p>
- ${gs.length?`<h2 style="margin-top:20px">Matches</h2><div class="list" style="margin-top:10px">${gs.map(g=>{const tm=S.teams.find(t=>t.id===g.teamId);return`<button class="item" data-act="kOpen" data-id="${g.id}"><b>${esc(tm?tm.name:'No team')}${g.opp?' vs '+esc(g.opp):''}</b><span class="mute">${esc(g.date||'')}</span><span class="chip${g.status==='done'?' done':''}">${g.status==='done'?'Full time':g.status==='live'?'In play':'Setting up'}</span></button>`}).join('')}</div>`:''}
- ${teams.map(tid=>{const tm=S.teams.find(t=>t.id===tid);const {tot,n}=kseason(tid);const rows=tm.squad.map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms);
-  return`<div class="card"><h3>${esc(tm.name)}: minutes so far</h3><p class="note">From ${n} finished match${n===1?'':'es'} in Keep My Minutes.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Games</th><th class="n">Starts</th><th class="n">Average</th></tr></thead><tbody>${rows.map(({p,t})=>`<tr><td><b>${esc(p.name||'No name')}</b></td><td class="n">${mm(t.ms)}</td><td class="n">${t.games}</td><td class="n">${t.starts}</td><td class="n">${t.games?Math.round(t.ms/60000/t.games):0}</td></tr>`).join('')}</tbody></table></div></div>`}).join('')}
- </section>`}
-
+ <div class="choices" style="margin-top:14px"><button class="choice c1" data-act="kNew" ${need}><h2>Single game</h2><p>Record the minutes for one match.</p><span>Start</span></button><button class="choice c2" data-act="kSeasonNew" ${need}><h2>Season</h2><p>Add up every player's minutes, games and starts across the season.</p><span>New season</span></button></div>
+ ${seas.length?`<h2 style="margin-top:22px">Seasons</h2><div class="list" style="margin-top:10px">${seas.map(se=>{const tm=S.teams.find(t=>t.id===se.teamId);const n=KM().games.filter(g=>g.seasonId===se.id).length;return`<button class="item" data-act="kSeasonOpen" data-id="${se.id}"><b>${esc(se.name)}</b><span class="mute">${esc(tm?tm.name:'No team')}</span><span class="chip">${n} match${n===1?'':'es'}</span></button>`}).join('')}</div>`:''}
+ ${singles.length?`<h2 style="margin-top:22px">Single games</h2><div class="list" style="margin-top:10px">${singles.map(kItem).join('')}</div>`:''}</section>`}
+function kmmSeason(){const se=kseas(V.kseas);if(!se)return kmmHome();const gs=KM().games.filter(g=>g.seasonId===se.id).sort((a,b)=>b.created-a.created);
+ return`<section class="band"><label><small>Season name</small><input data-f="kseasname" value="${esc(se.name)}" style="max-width:420px;font-size:20px"></label>
+ <div class="card"><span class="lab">Team</span><div class="seg">${S.teams.map(t=>`<button class="${se.teamId===t.id?'on':''}" data-act="kSeasonTeam" data-id="${t.id}">${esc(t.name||'Unnamed team')}</button>`).join('')}</div></div>
+ <p><button class="btn go big" data-act="kNewIn">+ New match</button></p>
+ <div class="card"><h3>Minutes this season</h3>${kTotTable(se.id)}</div>
+ <div class="card"><h3>Matches</h3>${gs.length?`<div class="list">${gs.map(kItem).join('')}</div>`:'<p class="note">No matches yet.</p>'}</div>
+ <p><button class="btn ${V.arm==='kseasdel'?'warn':''}" data-act="kSeasonDel">${V.arm==='kseasdel'?'Tap again: deletes the season and its matches':'Delete season'}</button></p></section>`}
 function kmmGame(){const g=kgame();if(!g)return kmmHome();const tm=S.teams.find(t=>t.id===g.teamId);const c={teamId:g.teamId};
  const sl=slots(kset(g)),N=sl.length;
  if(g.status==='setup'){
@@ -748,22 +767,22 @@ function kmmGame(){const g=kgame();if(!g)return kmmHome();const tm=S.teams.find(
  <div class="row" style="justify-content:center">${V.ksel&&on.includes(V.ksel)?`<button class="btn small warn" data-act="kOffOnly">Take ${esc(pname(c,V.ksel))} off, no replacement</button>`:''}${g.log.length?`<button class="btn small" data-act="kUndo">Undo last change</button>`:''}</div>`}</div>
  <div><h3>Subs</h3>${subs.length?subs.map(e=>`<div class="chg"><span class="t">${mm(e.t)}'</span> ${e.on?`<span class="on-c">On: ${esc(pname(c,e.on))}</span> `:''}${e.off?`<span class="off-c">Off: ${esc(pname(c,e.off))}</span>`:''}</div>`).join(''):'<p class="note">No subs yet.</p>'}</div></div>
  <h2 style="margin-top:24px">Minutes</h2><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th>Started</th>${POS.map(x=>`<th class="n">${x}</th>`).join('')}</tr></thead><tbody>${rows.map(({id,s})=>`<tr><td><b>${esc(pname(c,id))}</b>${on.includes(id)&&!done?' <span class="chip done">on</span>':''}</td><td class="n" data-kmin2="${id}">${mm(s.ms)}</td><td>${s.started?'Yes':s.ms>0?'Sub':'Not used'}</td>${POS.map(x=>`<td class="n" data-kpos="${id}|${x}">${s[x]?mm(s[x]):''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
- ${done?kMailHTML(g):'<p class="note">Minutes count only while the clock is running, so pause it for injuries or half time.</p>'}
+ ${done?'':'<p class="note">Minutes count only while the clock is running, so pause it for injuries or half time.</p>'}${kMailHTML(g)}
  ${done?`<p><button class="btn" data-act="kReopen">Reopen the match</button></p>`:''}</section>`}
 
 function kReport(g){const tm=S.teams.find(t=>t.id===g.teamId);const c={teamId:g.teamId};const st=kstats(g,g.endMs||kel(g));
  const title=`${tm?tm.name:'Team'}${g.opp?' vs '+g.opp:''}`;const rows=g.avail.filter(id=>player(c,id)).map(id=>({n:pname(c,id),s:st[id]})).sort((a,b)=>b.s.ms-a.s.ms);
- const subs=g.log.filter(e=>e.type==='sub');const {tot,n}=kseason(g.teamId);
+ const subs=g.log.filter(e=>e.type==='sub');const {tot,n}=kseason(g.seasonId);const inSeason=!!kseas(g.seasonId);
  const posTxt=s=>POS.filter(x=>s[x]>=60000).map(x=>`${x} ${mm(s[x])}`).join(', ');
  const text=[`Keep My Minutes: ${title}`,`Date: ${g.date}`,`Match time played: ${mm(g.endMs||kel(g))} min`,'',
   'MINUTES',...rows.map(r=>`${r.n}: ${mm(r.s.ms)} min (${r.s.started?'started':'sub'})${posTxt(r.s)?' - '+posTxt(r.s):''}`),'',
   'SUBS',...(subs.length?subs.map(e=>`${mm(e.t)}': ${e.on?'on '+pname(c,e.on):''}${e.on&&e.off?', ':''}${e.off?'off '+pname(c,e.off):''}`):['No subs']),'',
-  `SEASON SO FAR (${n} match${n===1?'':'es'})`,...(tm?tm.squad:[]).map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms).map(({p,t})=>`${p.name||'No name'}: ${mm(t.ms)} min, ${t.games} games, ${t.starts} starts`)].join('\n');
+  ...(inSeason?[`${kseas(g.seasonId).name.toUpperCase()} SO FAR (${n} match${n===1?'':'es'})`,...(tm?tm.squad:[]).map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms).map(({p,t})=>`${p.name||'No name'}: ${mm(t.ms)} min, ${t.games} games, ${t.starts} starts`)]:[])].join('\n');
  const td='style="padding:4px 8px;border-bottom:1px solid #ddd"';
  const html=`<div style="font-family:Arial,sans-serif;color:#0b1726"><h2 style="margin:0 0 4px">Keep My Minutes: ${esc(title)}</h2><p style="margin:0 0 12px;color:#566578">${esc(g.date)} · ${mm(g.endMs||kel(g))} minutes played</p>
  <table style="border-collapse:collapse"><tr><th align="left" ${td}>Player</th><th align="right" ${td}>Minutes</th><th align="left" ${td}>Started</th><th align="left" ${td}>Positions</th></tr>${rows.map(r=>`<tr><td ${td}><b>${esc(r.n)}</b></td><td align="right" ${td}>${mm(r.s.ms)}</td><td ${td}>${r.s.started?'Yes':'Sub'}</td><td ${td}>${esc(posTxt(r.s))}</td></tr>`).join('')}</table>
  <h3>Subs</h3>${subs.length?subs.map(e=>`<p style="margin:2px 0">${mm(e.t)}': ${e.on?'<b style="color:#0f8a4b">On</b> '+esc(pname(c,e.on)):''} ${e.off?'<b style="color:#c92a2a">Off</b> '+esc(pname(c,e.off)):''}</p>`).join(''):'<p>No subs</p>'}
- <h3>Season so far (${n} match${n===1?'':'es'})</h3><table style="border-collapse:collapse"><tr><th align="left" ${td}>Player</th><th align="right" ${td}>Minutes</th><th align="right" ${td}>Games</th><th align="right" ${td}>Starts</th></tr>${(tm?tm.squad:[]).map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms).map(({p,t})=>`<tr><td ${td}>${esc(p.name||'No name')}</td><td align="right" ${td}>${mm(t.ms)}</td><td align="right" ${td}>${t.games}</td><td align="right" ${td}>${t.starts}</td></tr>`).join('')}</table></div>`;
+ ${inSeason?`<h3>${esc(kseas(g.seasonId).name)} so far (${n} match${n===1?'':'es'})</h3><table style="border-collapse:collapse"><tr><th align="left" ${td}>Player</th><th align="right" ${td}>Minutes</th><th align="right" ${td}>Games</th><th align="right" ${td}>Starts</th></tr>${(tm?tm.squad:[]).map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms).map(({p,t})=>`<tr><td ${td}>${esc(p.name||'No name')}</td><td align="right" ${td}>${mm(t.ms)}</td><td align="right" ${td}>${t.games}</td><td align="right" ${td}>${t.starts}</td></tr>`).join('')}</table>`:''}</div>`;
  return{subject:`Minutes: ${title} (${g.date})`,text,html}}
 async function kSend(){const g=kgame();if(!g)return;const e=S.email;
  if(!e.on||!emailOK(e.to)){V.kmail={g:g.id,state:'fallback',why:e.on?'Add a valid email address first.':'Turn on the email below first.'};return render()}
@@ -774,20 +793,30 @@ async function kSend(){const g=kgame();if(!g)return;const e=S.email;
   g.emailed=Date.now();save();V.kmail={g:g.id,state:'sent'};toast('Minutes emailed to '+e.to)}
  catch(err){V.kmail={g:g.id,state:'fallback',why:'The app couldn\'t send it from your Gmail just now.'}}
  render()}
+function kParentText(g){const tm=S.teams.find(t=>t.id===g.teamId);const c={teamId:g.teamId};const st=kstats(g,g.status==='done'?(g.endMs||kel(g)):kel(g));
+ const rows=g.avail.filter(id=>player(c,id)).map(id=>({n:pname(c,id),m:mm(st[id]?st[id].ms:0)})).sort((a,b)=>b.m-a.m);
+ return`${tm?tm.name:'Team'}${g.opp?' vs '+g.opp:''} (${g.date})\n${g.status==='done'?'Full time':'Minutes so far'}:\n${rows.map(r=>`${r.n}: ${r.m} min`).join('\n')}`}
 function kMailHTML(g){const e=S.email,m=V.kmail&&V.kmail.g===g.id?V.kmail:null;let st='';
  if(m&&m.state==='sending')st='<p class="note">Sending…</p>';
  else if(m&&m.state==='opened')st='<p class="note">Your email app should open with the minutes filled in. Press send there. If it didn\'t open, use Copy below.</p>';
  else if(m&&m.state==='fallback')st=`<div class="banner" style="display:block"><b>${esc(m.why)}</b> You can copy the minutes and paste them into an email.</div>`;
  else if(g.emailed)st=`<p class="note">Minutes emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</p>`;
- return`<div class="card"><h3>Email the minutes</h3><p class="note">${e.on&&emailOK(e.to)?`Sends every player's minutes, the subs and the season totals to ${esc(e.to)}.`:'Turn on the email below and add the address to send to.'}</p>
- <div class="row"><button class="btn go" data-act="kSend">${g.emailed?'Email it again':'Email the minutes'}</button><button class="btn" data-act="kCopy">Copy the minutes</button></div>${st}</div>${emailCard('game')}`}
+ const done=g.status==='done';
+ return`${shareCard(kParentText(g),'Everyone\'s minutes, ready to send to parents.','kCopyParents')}<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`Every player's minutes, the subs and the season totals go to ${esc(e.to)} when you tap Game finished.`:'Turn on the email below to get the minutes by email.'}</p></div>
+ <button class="btn green" data-act="kFinish">${done?'Finished ✓':'Game finished'}</button><button class="btn" data-act="kSend">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}<p><button class="btn small" data-act="kCopy">Copy the full minutes report</button></p></div>${emailCard('game')}`}
 function kTick(){if(V.p!=='kmmGame')return;const g=kgame();if(!g||g.status!=='live')return;const el=$('kclk');if(el)el.textContent=mmss(kel(g));
  if(!g.clock.run)return;const st=kstats(g);document.querySelectorAll('[data-kmin]').forEach(x=>{x.textContent=mm((st[x.dataset.kmin]||{ms:0}).ms)+"'"});document.querySelectorAll('[data-kmin2]').forEach(x=>{x.textContent=mm((st[x.dataset.kmin2]||{ms:0}).ms)});document.querySelectorAll('[data-kpos]').forEach(x=>{const[id,k]=x.dataset.kpos.split('|');const v=(st[id]||{})[k];x.textContent=v?mm(v):''})}
 setInterval(kTick,1000);
 const KACT={
  kmm(){go({p:'kmm'})},
- kNew(){const g=knew();KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
+ fp(){go({p:'fp'})},
+ kNew(){const g=knew(null);KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
  kOpen(d){go({p:'kmmGame',kid:d.id})},
+ kSeasonNew(){const tm=S.teams[0];const se={id:uid(),name:'Season '+seasonName(),teamId:tm?tm.id:null,created:Date.now()};KM().seasons.push(se);save();go({p:'kmmSeason',kseas:se.id})},
+ kSeasonOpen(d){go({p:'kmmSeason',kseas:d.id})},
+ kSeasonTeam(d){const se=kseas(V.kseas);se.teamId=d.id;save();render()},
+ kNewIn(){const g=knew(V.kseas);KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
+ kSeasonDel(d,prev){if(!armed('kseasdel',prev))return;const id=V.kseas;S.kmm.seasons=KM().seasons.filter(x=>x.id!==id);S.kmm.games=KM().games.filter(g=>g.seasonId!==id);save();go({p:'kmm'})},
  kTeam(d){const g=kgame(),tm=S.teams.find(t=>t.id===d.id);g.teamId=d.id;g.avail=tm?tm.squad.map(p=>p.id):[];g.start=null;save();render()},
  kFmt(d){const g=kgame();g.fmt=+d.v;g.form=FORMS[g.fmt][0];g.start=null;V.pickSlot=null;save();render()},
  kForm(d){const g=kgame();g.form=d.v;save();render()},
@@ -795,7 +824,7 @@ const KACT={
  kPick(d){const g=kgame(),i=V.pickSlot;if(i==null)return;const id=d.id||null;if(id){const j=g.start.indexOf(id);if(j>=0&&j!==i)g.start[j]=g.start[i]}g.start[i]=id;
   const nx=g.start.findIndex((x,k)=>k>i&&!x);V.pickSlot=nx>=0?nx:null;save();render()},
  kKick(){const g=kgame();g.status='live';g.log=[];V.pickSlot=null;V.ksel=null;save();render();window.scrollTo(0,0)},
- kDel(d,prev){if(!armed('kdel',prev))return;S.kmm.games=KM().games.filter(g=>g.id!==V.kid);save();go({p:'kmm'})},
+ kDel(d,prev){if(!armed('kdel',prev))return;const g=kgame();S.kmm.games=KM().games.filter(x=>x.id!==V.kid);save();go(g&&g.seasonId?{p:'kmmSeason',kseas:g.seasonId}:{p:'kmm'})},
  kClock(){const g=kgame(),c=g.clock;if(c.run){c.acc+=Date.now()-c.t0;c.run=false;wake(false)}else{c.t0=Date.now();c.run=true;beep(1,520);wake(true)}save();render()},
  kHalf(){const g=kgame(),c=g.clock;if(c.run){c.acc+=Date.now()-c.t0;c.run=false}g.half=2;save();render();toast('Half time. Clock paused. Make your subs, then tap Restart clock.')},
  kFull(d,prev){if(!armed('kft',prev))return;const g=kgame(),c=g.clock;if(c.run){c.acc+=Date.now()-c.t0;c.run=false}wake(false);g.endMs=c.acc;g.status='done';V.ksel=null;save();render();window.scrollTo(0,0);if(S.email.on&&emailOK(S.email.to))kSend()},
@@ -813,6 +842,8 @@ const KACT={
  kOffOnly(){const g=kgame(),on=kon(g),i=on.indexOf(V.ksel);if(i>=0)g.log.push({type:'sub',t:kel(g),i,off:V.ksel,on:null});V.ksel=null;save();render()},
  kUndo(){const g=kgame();g.log.pop();V.ksel=null;save();render()},
  kSend(){kSend()},
+ kCopyParents(){copyText(kParentText(kgame()),'Copied. Paste it into WhatsApp.')},
+ kFinish(){const g=kgame();if(g.status==='done')return;const c=g.clock;if(c.run){c.acc+=Date.now()-c.t0;c.run=false}wake(false);g.endMs=c.acc;g.status='done';V.ksel=null;save();render();toast('Game saved');kSend()},
  kCopy(){const g=kgame();copyText(kReport(g).text,'Minutes copied')}};
 
 /* ---------- Keep My Scores: goals, assists and clean sheets ---------- */
@@ -854,7 +885,7 @@ function ksGameView(){const c=kcomp(),g=ksg();if(!c||!g)return ksCompView();cons
  <div class="card"><h3>Match details</h3><div class="grid2"><label><small>Opponent</small><input data-f="ksopp" value="${esc(g.opp)}" placeholder="e.g. Riverside Rovers"></label><label><small>Date</small><input type="date" data-f="ksdate" value="${esc(g.date)}"></label></div>
  <p class="lab" style="margin-top:12px">Goalkeeper (gets the clean sheet if you concede none)</p><div class="seg">${sqd.map(p=>`<button class="${g.gk===p.id?'on':''}" data-act="ksGk" data-id="${p.id}">${esc(p.name||'No name')}</button>`).join('')}</div></div>
  <div class="card"><h3>This game</h3>${ksTable({...c,games:[g]})}</div>
- ${g.done?ksAfterHTML(c,g):''}<div class="row"><button class="btn green big" data-act="ksDone">${g.done?'Saved. Back to '+(c.single?'scores':'the season'):'Full time: save the game'}</button><button class="btn" data-act="ksCopyGame">Copy for WhatsApp</button><button class="btn ${V.arm==='ksdg'?'warn':''}" data-act="ksDelGame">${V.arm==='ksdg'?'Tap again to delete':'Delete game'}</button></div></section>`}
+ ${ksAfterHTML(c,g)}<div class="row"><button class="btn" data-act="back">${'Back to '+(c.single?'scores':'the season')}</button><button class="btn ${V.arm==='ksdg'?'warn':''}" data-act="ksDelGame">${V.arm==='ksdg'?'Tap again to delete':'Delete game'}</button></div></section>`}
 /* ----- Google Sheets ----- */
 function ksGrid(c){const {w,d,l,gf,ga,cs,res,tm}=ksStats(c);const rows=ksRows(c);
  return[[`${c.name} - ${tm?tm.name:''}`],[`Updated ${new Date().toLocaleString()}`],[],['Player','Goals','Assists','Goals + assists','Clean sheets'],...rows.map(({p,s})=>[p.name||'No name',s.g,s.a,s.g+s.a,s.cs]),[],
@@ -906,11 +937,16 @@ async function ksMail(c,g,manual){const e=S.email;
   g.emailed=Date.now();save();V.ksMail={g:g.id,state:'sent'};toast('Stats emailed to '+e.to)}
  catch(err){V.ksMail={g:g.id,state:'err',why:'The app couldn\'t send it from your Gmail just now. Use Copy the stats and paste them into an email.'}}
  render()}
+function ksParentText(c,g){const tm=S.teams.find(t=>t.id===c.teamId);const by={},as={};g.goals.forEach(x=>{const n=kName(c,x.by);by[n]=(by[n]||0)+1;if(x.assist){const a=kName(c,x.assist);as[a]=(as[a]||0)+1}});
+ const ls=o=>Object.entries(o).map(([n,k])=>n+(k>1?' x'+k:'')).join(', ')||'none';
+ return`${tm?tm.name:'Us'} ${g.goals.length} - ${g.against} ${g.opp||'Them'}${g.done?' (full time)':''}\n${g.date}\n\nGoals: ${ls(by)}\nAssists: ${ls(as)}${g.against===0&&g.gk&&g.done?`\nClean sheet: ${kName(c,g.gk)}`:''}`}
 function ksAfterHTML(c,g){const e=S.email,m=V.ksMail&&V.ksMail.g===g.id?V.ksMail:null,sm=V.ksSheet&&V.ksSheet.c===c.id?V.ksSheet:null,sh=ksSheetOf(c);const can=!!(window.claude&&window.claude.use);
  const mail=m&&m.state==='sending'?'Sending the stats…':m&&m.state==='opened'?'Your email app should open with the stats filled in. Press send there.':m&&m.state==='err'?m.why:g.emailed?`✓ Stats emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.`:e.on&&emailOK(e.to)?'Not emailed yet.':'Turn on the email below to send the stats to the coach.';
  const sheet=!can?'On the phone app, use Copy for Google Sheets on the '+(c.single?'Keep My Scores':'season')+' page and paste it into your sheet.':sm&&sm.state==='busy'?'Updating the Google Sheet…':sm&&sm.state==='err'?esc(sm.why):sh?`✓ <a href="${esc(sh.url)}" target="_blank" rel="noopener">Google Sheet</a> ${sm&&sm.state==='ok'?'updated with this game.':'linked.'}`:'No Google Sheet yet.';
- return`<div class="card"><h3>Full time: email and Google Sheet</h3><p class="note">📧 ${mail}</p><p class="note">📊 ${sheet}</p>
- <div class="row"><button class="btn go" data-act="ksMailNow">${g.emailed?'Email the stats again':'Email the stats'}</button>${can?`<button class="btn" data-act="ksSheetNow">${sh?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn" data-act="ksCopyStats">Copy the stats</button></div></div>${emailCard('game')}`}
+ return`${shareCard(ksParentText(c,g),'The score, scorers and assists, ready to send to parents.','ksCopyGame')}<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The stats go to ${esc(e.to)} and the Google Sheet updates when you tap Game finished.`:'Tap Game finished to save it. Turn on the email below to send the stats to the coach.'}</p></div>
+ <button class="btn green" data-act="ksDone">${g.done?'Finished ✓':'Game finished'}</button><button class="btn" data-act="ksMailNow">${g.emailed?'Email it again':'Email the report now'}</button></div>
+ ${g.done||m?`<p class="note">📧 ${mail}</p>`:''}${g.done||sm?`<p class="note">📊 ${sheet}</p>`:''}
+ <div class="row">${can?`<button class="btn small" data-act="ksSheetNow">${sh?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn small" data-act="ksCopyStats">Copy the stats</button></div></div>${emailCard('game')}`}
 const KSACT={
  kms(){go({p:'kms'})},
  ksQuick(){const c=ksNewComp(true);const g=ksNewGame(c);c.games.push(g);save();go({p:'ksGame',sid:c.id,sgid:g.id})},
@@ -927,12 +963,11 @@ const KSACT={
  ksAgainstUndo(){const g=ksg();g.against=Math.max(0,g.against-1);save();render()},
  ksDelGoal(d,prev){if(!armed('ksg'+d.i,prev))return;ksg().goals.splice(+d.i,1);save();render()},
  ksGk(d){const g=ksg();g.gk=g.gk===d.id?null:d.id;save();render()},
- ksDone(){const c=kcomp(),g=ksg();if(g.done){if(c.single)go({p:'kms'});else go({p:'ksComp',sid:c.id});return}g.done=true;save();render();window.scrollTo(0,document.body.scrollHeight);toast('Game saved');
+ ksDone(){const c=kcomp(),g=ksg();if(g.done)return;g.done=true;save();render();window.scrollTo(0,document.body.scrollHeight);toast('Game saved');
   (async()=>{if(window.claude&&window.claude.use)await ksSync(c,true);await ksMail(c,g,false)})()},
  ksDelGame(d,prev){if(!armed('ksdg',prev))return;const c=kcomp();c.games=c.games.filter(x=>x.id!==V.sgid);if(c.single&&!c.games.length)S.kms.comps=KS().comps.filter(x=>x.id!==c.id);save();go(c.single?{p:'kms'}:{p:'ksComp',sid:c.id})},
  ksDelComp(d,prev){if(!armed('ksdel',prev))return;S.kms.comps=KS().comps.filter(x=>x.id!==V.sid);save();go({p:'kms'})},
- ksCopyGame(){const c=kcomp(),g=ksg(),tm=S.teams.find(t=>t.id===c.teamId);const by={};g.goals.forEach(x=>{const n=kName(c,x.by);by[n]=(by[n]||0)+1});const as={};g.goals.filter(x=>x.assist).forEach(x=>{const n=kName(c,x.assist);as[n]=(as[n]||0)+1});
-  const t=`${tm?tm.name:'Us'} ${g.goals.length} - ${g.against} ${g.opp||'Them'}\n${g.date}\n\nGoals: ${Object.entries(by).map(([n,k])=>n+(k>1?' x'+k:'')).join(', ')||'none'}\nAssists: ${Object.entries(as).map(([n,k])=>n+(k>1?' x'+k:'')).join(', ')||'none'}${g.against===0&&g.gk?`\nClean sheet: ${kName(c,g.gk)}`:''}`;copyText(t,'Copied. Paste it into WhatsApp.')},
+ ksCopyGame(){copyText(ksParentText(kcomp(),ksg()),'Copied. Paste it into WhatsApp.')},
  ksSheet(){ksSync(kcomp())},
  ksSheetNow(){ksSync(kcomp())},
  ksMailNow(){ksMail(kcomp(),ksg(),true)},
@@ -942,7 +977,7 @@ const KSACT={
 
 function render(){
  applyLook();$('back').hidden=V.p==='home';
- const views={home,squad:squadView,pick:pickView,ctx:ctxView,game:gameView,kmm:kmmHome,kmmGame,kms:ksHome,ksComp:ksCompView,ksGame:ksGameView};
+ const views={home,fp:fpView,squad:squadView,pick:pickView,ctx:ctxView,game:gameView,kmm:kmmHome,kmmGame,kmmSeason,kms:ksHome,ksComp:ksCompView,ksGame:ksGameView};
  $('app').innerHTML=(views[V.p]||home)();
  updClock()}
 function go(v){V=v;render();window.scrollTo(0,0)}
@@ -979,7 +1014,7 @@ const curPart=g=>typeof V.tab==='number'?V.tab:(g.clock&&(g.clock.run||g.clock.a
 function midChange(fn,msg){const c=ctx(),g=game();const bi=curPart(g);fn(g);makePlan(c,g,bi);V.sel=null;V.slot=null;V.tab=bi;save();render();toast(msg);const w=document.querySelector('.planwrap');if(w)w.scrollIntoView({behavior:'smooth',block:'start'})}
 function copyText(t,ok){try{navigator.clipboard.writeText(t).then(()=>toast(ok),()=>toast('Copy was blocked on this device'))}catch(e){toast('Copy was blocked on this device')}}
 const ACT={
- back(){if(V.p==='ksGame'){const c=kcomp();V.ksStep=null;return go(c&&!c.single?{p:'ksComp',sid:c.id}:{p:'kms'})}if(V.p==='ksComp')return go({p:'kms'});if(V.p==='kms')return go({p:'home'});if(V.p==='kmmGame')return go({p:'kmm'});if(V.p==='kmm')return go({p:'home'});if(V.ret)return go(V.ret);if(V.p==='game')go({p:'ctx',cid:V.cid,tab:'games'});else go({p:'home'})},
+ back(){if(V.p==='fp')return go({p:'home'});if((V.p==='ctx'||V.p==='pick')&&!V.ret)return go({p:'fp'});if(V.p==='ksGame'){const c=kcomp();V.ksStep=null;return go(c&&!c.single?{p:'ksComp',sid:c.id}:{p:'kms'})}if(V.p==='ksComp')return go({p:'kms'});if(V.p==='kms')return go({p:'home'});if(V.p==='kmmGame'){const g=kgame();return go(g&&g.seasonId&&kseas(g.seasonId)?{p:'kmmSeason',kseas:g.seasonId}:{p:'kmm'})}if(V.p==='kmmSeason')return go({p:'kmm'});if(V.p==='kmm')return go({p:'home'});if(V.ret)return go(V.ret);if(V.p==='game')go({p:'ctx',cid:V.cid,tab:'games'});else go({p:'home'})},
  quick(){go({p:'ctx',cid:'quick'})},
  openCtx(d){go({p:'ctx',cid:d.id,tab:'games'})},
  newTeam(){const t=makeTeam();save();go({p:'squad',tid:t.id})},
@@ -1036,7 +1071,7 @@ const ACT={
  planWhole(d){const g=game(),p=player(ctx(),d.id);g.plans=g.plans||{};g.plans[d.id]=[{m:g.set.len,v:prefsOf(p)[0]}];refresh(g);save();render()},
  planClear(d){const g=game();if(g.plans)delete g.plans[d.id];refresh(g);save();render()},
  emailOn(d){S.email.on=d.v==='1';save();render()},
- finish(){const g=game();g.finished=Date.now();recordMatch(ctx(),g);save();sendReport(true);toast('Game saved')},
+ finish(){const c=ctx(),g=game();g.finished=Date.now();if(!c.single){g.played=true;g.stale=false}recordMatch(c,g);save();sendReport(true);toast(c.single?'Game saved':'Game saved and added to the season')},
  adv(){S.adv=!S.adv;save();render()},
  look(d){S.look=d.v==='classic'?'classic':'pro';save();render();toast(S.look==='classic'?'Classic look on':'New look on')},
  gkTurn(d){const c=ctx();c.gkTurn=d.v==='1';save();render()},
@@ -1087,8 +1122,8 @@ const F={
   if(!formOK(v,s.fmt)){toast(`That formation needs 2 to 5 numbers adding up to ${s.fmt-1}, like ${FORMS[s.fmt][0]}`);return}
   s.form=v;V.custom=el.dataset.scope;touched(el.dataset.scope);toast('Custom formation '+v+' set')}
 };
-const LIVE=['pname','tmname','cname','opp','gcomment','kopp','ksopp','ksname'];
-Object.assign(F,{ksopp(el){const g=ksg();if(g){g.opp=el.value;save()}},ksdate(el){const g=ksg();if(g){g.date=el.value;save()}},ksname(el){const c=kcomp();if(c){c.name=el.value;save()}},kopp(el){const g=kgame();if(g){g.opp=el.value;save()}},kdate(el){const g=kgame();if(g){g.date=el.value;save()}},klen(el){const g=kgame();if(g){g.len=Math.max(5,Math.min(150,Math.round(+el.value)||50));save()}}});
+const LIVE=['pname','tmname','cname','opp','gcomment','kopp','ksopp','ksname','kseasname'];
+Object.assign(F,{kseasname(el){const se=kseas(V.kseas);if(se){se.name=el.value;save()}},ksopp(el){const g=ksg();if(g){g.opp=el.value;save()}},ksdate(el){const g=ksg();if(g){g.date=el.value;save()}},ksname(el){const c=kcomp();if(c){c.name=el.value;save()}},kopp(el){const g=kgame();if(g){g.opp=el.value;save()}},kdate(el){const g=kgame();if(g){g.date=el.value;save()}},klen(el){const g=kgame();if(g){g.len=Math.max(5,Math.min(150,Math.round(+el.value)||50));save()}}});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(el&&LIVE.includes(el.dataset.f))F[el.dataset.f](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-f]');if(el&&!LIVE.includes(el.dataset.f)&&F[el.dataset.f])F[el.dataset.f](el)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-f=custom],input[data-f=cap]'))e.target.blur()});
