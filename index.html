@@ -834,7 +834,7 @@ function ksHome(){const cs=[...KS().comps].sort((a,b)=>b.created-a.created);cons
  return`<section class="band"><h1>Keep My Scores</h1><p class="mute">Record goals, assists and clean sheets in a couple of taps. See them in a table for one game or a whole season, and send the season to Google Sheets.</p>
  <div class="choices" style="margin-top:14px"><button class="choice c1" data-act="ksQuick" ${need}><h2>Just this game</h2><p>Start scoring straight away.</p><span>Start</span></button><button class="choice c2" data-act="ksSeason" ${need}><h2>A season</h2><p>Keep a running table across every game.</p><span>New season</span></button></div>
  ${seas.length?`<h2 style="margin-top:22px">Seasons</h2><div class="list" style="margin-top:10px">${seas.map(c=>{const t=S.teams.find(x=>x.id===c.teamId);return`<button class="item" data-act="ksOpen" data-id="${c.id}"><b>${esc(c.name)}</b><span class="mute">${esc(t?t.name:'No team')}</span><span class="chip">${c.games.length} game${c.games.length===1?'':'s'}</span></button>`}).join('')}</div>`:''}
- ${quick.length?`<h2 style="margin-top:22px">Single games</h2><div class="list" style="margin-top:10px">${quick.map(c=>{const g=c.games[0]||{goals:[],against:0};const t=S.teams.find(x=>x.id===c.teamId);return`<button class="item" data-act="ksOpenGame" data-id="${c.id}" data-g="${g.id||''}"><b>${esc(t?t.name:'Team')}${g.opp?' vs '+esc(g.opp):''}</b><span class="mute">${esc(g.date||'')}</span><span class="chip">${g.goals.length} - ${g.against}</span></button>`}).join('')}</div>`:''}</section>`}
+ ${KS().quickSheet?`<p class="note" style="margin-top:14px">📊 Single games go into <a href="${esc(KS().quickSheet.url)}" target="_blank" rel="noopener">this Google Sheet</a>.</p>`:''}${quick.length?`<h2 style="margin-top:22px">Single games</h2><div class="list" style="margin-top:10px">${quick.map(c=>{const g=c.games[0]||{goals:[],against:0};const t=S.teams.find(x=>x.id===c.teamId);return`<button class="item" data-act="ksOpenGame" data-id="${c.id}" data-g="${g.id||''}"><b>${esc(t?t.name:'Team')}${g.opp?' vs '+esc(g.opp):''}</b><span class="mute">${esc(g.date||'')}</span><span class="chip">${g.goals.length} - ${g.against}</span></button>`}).join('')}</div>`:''}</section>`}
 function ksCompView(){const c=kcomp();if(!c)return ksHome();const {w,d,l,gf,ga,cs,res}=ksStats(c);
  return`<section class="band"><label><small>Season name</small><input data-f="ksname" value="${esc(c.name)}" style="max-width:420px;font-size:20px"></label>
  <div class="card"><span class="lab">Team</span><div class="seg">${S.teams.map(t=>`<button class="${c.teamId===t.id?'on':''}" data-act="ksTeam" data-id="${t.id}">${esc(t.name||'Unnamed team')}</button>`).join('')}</div></div>
@@ -854,7 +854,7 @@ function ksGameView(){const c=kcomp(),g=ksg();if(!c||!g)return ksCompView();cons
  <div class="card"><h3>Match details</h3><div class="grid2"><label><small>Opponent</small><input data-f="ksopp" value="${esc(g.opp)}" placeholder="e.g. Riverside Rovers"></label><label><small>Date</small><input type="date" data-f="ksdate" value="${esc(g.date)}"></label></div>
  <p class="lab" style="margin-top:12px">Goalkeeper (gets the clean sheet if you concede none)</p><div class="seg">${sqd.map(p=>`<button class="${g.gk===p.id?'on':''}" data-act="ksGk" data-id="${p.id}">${esc(p.name||'No name')}</button>`).join('')}</div></div>
  <div class="card"><h3>This game</h3>${ksTable({...c,games:[g]})}</div>
- <div class="row"><button class="btn green big" data-act="ksDone">${g.done?'Saved. Back to '+(c.single?'scores':'the season'):'Full time: save the game'}</button><button class="btn" data-act="ksCopyGame">Copy for WhatsApp</button><button class="btn ${V.arm==='ksdg'?'warn':''}" data-act="ksDelGame">${V.arm==='ksdg'?'Tap again to delete':'Delete game'}</button></div></section>`}
+ ${g.done?ksAfterHTML(c,g):''}<div class="row"><button class="btn green big" data-act="ksDone">${g.done?'Saved. Back to '+(c.single?'scores':'the season'):'Full time: save the game'}</button><button class="btn" data-act="ksCopyGame">Copy for WhatsApp</button><button class="btn ${V.arm==='ksdg'?'warn':''}" data-act="ksDelGame">${V.arm==='ksdg'?'Tap again to delete':'Delete game'}</button></div></section>`}
 /* ----- Google Sheets ----- */
 function ksGrid(c){const {w,d,l,gf,ga,cs,res,tm}=ksStats(c);const rows=ksRows(c);
  return[[`${c.name} - ${tm?tm.name:''}`],[`Updated ${new Date().toLocaleString()}`],[],['Player','Goals','Assists','Goals + assists','Clean sheets'],...rows.map(({p,s})=>[p.name||'No name',s.g,s.a,s.g+s.a,s.cs]),[],
@@ -866,16 +866,51 @@ function ksSheetCard(c){const m=V.ksSheet&&V.ksSheet.c===c.id?V.ksSheet:null;con
  return`<div class="card"><h3>Google Sheets</h3><p class="note">${c.sheet?`This season is linked to <a href="${esc(c.sheet.url)}" target="_blank" rel="noopener">its Google Sheet</a>. Tap Update to refresh it with the latest table and results.`:can?'Create a Google Sheet with this season\'s table and results. After that, one tap keeps it up to date.':'Copy the table, open a new Google Sheet, then paste into cell A1. Or download a file that opens in Google Sheets.'}</p>
  <div class="row">${can?`<button class="btn go" data-act="ksSheet">${c.sheet?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn" data-act="ksCopySheet">Copy for Google Sheets</button><a class="btn" href="https://sheets.new" target="_blank" rel="noopener">Open a new Google Sheet</a>${can?'':'<button class="btn" data-act="ksCsv">Download the file</button>'}</div>
  ${m?`<p class="note">${m.state==='busy'?'Working on it…':m.state==='ok'?'Done. The Google Sheet is up to date.':esc(m.why)}</p>`:''}</div>`}
-async function ksSync(){const c=kcomp();if(!c)return;const grid=ksGrid(c);V.ksSheet={c:c.id,state:'busy'};render();
+function ksGridSingles(){const cs=KS().comps.filter(c=>c.single);const rows=[];
+ cs.forEach(c=>{const tm=S.teams.find(t=>t.id===c.teamId);c.games.forEach(g=>rows.push({c,g,tm}))});rows.sort((a,b)=>String(a.g.date).localeCompare(String(b.g.date)));
+ const tot={};rows.forEach(({c,g,tm})=>{if(!g.done)return;const add=(id,k)=>{const n=kName(c,id)+(tm?' ('+tm.name+')':'');tot[n]=tot[n]||{g:0,a:0,cs:0};tot[n][k]++};g.goals.forEach(x=>{if(x.by&&x.by!=='og')add(x.by,'g');if(x.assist)add(x.assist,'a')});if(g.against===0&&g.gk)add(g.gk,'cs')});
+ return[['Keep My Scores - single games'],[`Updated ${new Date().toLocaleString()}`],[],['Date','Team','Opponent','Score','Scorers','Assists','Clean sheet'],
+  ...rows.filter(r=>r.g.done).map(({c,g,tm})=>[g.date,tm?tm.name:'',g.opp||'',`${g.goals.length}-${g.against}`,g.goals.map(x=>kName(c,x.by)).join(', '),g.goals.filter(x=>x.assist).map(x=>kName(c,x.assist)).join(', '),g.against===0&&g.gk?kName(c,g.gk):'']),
+  [],['Player','Goals','Assists','Goals + assists','Clean sheets'],...Object.entries(tot).sort((a,b)=>(b[1].g-a[1].g)||(b[1].a-a[1].a)).map(([n,t])=>[n,t.g,t.a,t.g+t.a,t.cs])]}
+const ksHolder=c=>c.single?KS():c;const ksSheetOf=c=>c.single?KS().quickSheet:c.sheet;
+async function ksSync(c,quiet){c=c||kcomp();if(!c)return false;const h=ksHolder(c);const key=c.single?'quick':'sheet';const grid=c.single?ksGridSingles():ksGrid(c);
+ V.ksSheet={c:c.id,state:'busy'};if(!quiet)render();
  try{const m=await window.claude.use('mcp');if(!m)throw new Error('Google isn\'t connected here.');
-  if(!c.sheet){const r=await m.callTool('Google Drive','create_file',{title:`${c.name} - Keep My Scores`,textContent:csv(grid),contentMimeType:'text/csv'});
+  if(!h[key+(c.single?'Sheet':'')]){const r=await m.callTool('Google Drive','create_file',{title:c.single?'Single games - Keep My Scores':`${c.name} - Keep My Scores`,textContent:csv(grid),contentMimeType:'text/csv'});
    const p=r&&(r.payload||r);const id=p&&(p.id||(p.file&&p.file.id));if(!id)throw new Error('Google didn\'t send back the new sheet.');
-   c.sheet={id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`}}
-  else{await m.callTool('Google Sheets','batch_clear_values',{spreadsheetId:c.sheet.id,ranges:['A1:Z3000']});
-   await m.callTool('Google Sheets','update_values',{spreadsheetId:c.sheet.id,range:'A1',values:grid.map(r=>r.length?r:[''])})}
-  save();V.ksSheet={c:c.id,state:'ok'};toast('Google Sheet updated')}
- catch(err){V.ksSheet={c:c.id,state:'err',why:'That didn\'t work: '+((err&&err.message)||'unknown problem')+'. You can still use Copy for Google Sheets.'}}
+   h[key+(c.single?'Sheet':'')]={id,url:`https://docs.google.com/spreadsheets/d/${id}/edit`}}
+  else{const sh=h[key+(c.single?'Sheet':'')];await m.callTool('Google Sheets','batch_clear_values',{spreadsheetId:sh.id,ranges:['A1:Z3000']});
+   await m.callTool('Google Sheets','update_values',{spreadsheetId:sh.id,range:'A1',values:grid.map(r=>r.length?r:[''])})}
+  save();V.ksSheet={c:c.id,state:'ok',at:Date.now()};if(!quiet)toast('Google Sheet updated');render();return true}
+ catch(err){V.ksSheet={c:c.id,state:'err',why:'The Google Sheet didn\'t update: '+((err&&err.message)||'unknown problem')+'. You can still use Copy for Google Sheets.'};render();return false}}
+function ksReport(c,g){const tm=S.teams.find(t=>t.id===c.teamId);const team=tm?tm.name:'Us';const res=g.goals.length>g.against?'Won':g.goals.length<g.against?'Lost':'Drew';
+ const title=`${team} ${g.goals.length}-${g.against} ${g.opp||'opponents'}`;
+ const goals=g.goals.map(x=>`${kName(c,x.by)}${x.assist?' (assist '+kName(c,x.assist)+')':''}`);
+ const season=!c.single?ksStats(c):null;const rows=season?ksRows(c).filter(r=>r.s.g||r.s.a||r.s.cs):[];const sh=ksSheetOf(c);
+ const text=[`Keep My Scores: ${title}`,`${g.date} · ${res}`,'','GOALS',...(goals.length?goals:['None']),g.against===0&&g.gk?`\nClean sheet: ${kName(c,g.gk)}`:'',
+  ...(season?['',`${c.name.toUpperCase()} SO FAR`,`Played ${season.w+season.d+season.l} · Won ${season.w} · Drawn ${season.d} · Lost ${season.l} · Scored ${season.gf} · Conceded ${season.ga} · Clean sheets ${season.cs}`,'',...rows.map(({p,s})=>`${p.name||'No name'}: ${s.g} goals, ${s.a} assists${s.cs?', '+s.cs+' clean sheets':''}`)]:[]),
+  ...(sh?['',`Google Sheet: ${sh.url}`]:[])].join('\n');
+ const td='style="padding:4px 8px;border-bottom:1px solid #ddd"';
+ const html=`<div style="font-family:Arial,sans-serif;color:#0b1726"><h2 style="margin:0 0 4px">${esc(title)}</h2><p style="margin:0 0 12px;color:#566578">${esc(g.date)} · ${res}</p>
+ <h3 style="margin:12px 0 4px">Goals</h3>${goals.length?goals.map(x=>`<p style="margin:2px 0">⚽ ${esc(x)}</p>`).join(''):'<p>None</p>'}${g.against===0&&g.gk?`<p><b>Clean sheet:</b> ${esc(kName(c,g.gk))}</p>`:''}
+ ${season?`<h3 style="margin:16px 0 4px">${esc(c.name)} so far</h3><p style="margin:0 0 8px">Played ${season.w+season.d+season.l} · Won ${season.w} · Drawn ${season.d} · Lost ${season.l} · Scored ${season.gf} · Conceded ${season.ga} · Clean sheets ${season.cs}</p>
+ <table style="border-collapse:collapse"><tr><th align="left" ${td}>Player</th><th align="right" ${td}>Goals</th><th align="right" ${td}>Assists</th><th align="right" ${td}>Clean sheets</th></tr>${rows.map(({p,s})=>`<tr><td ${td}>${esc(p.name||'No name')}</td><td align="right" ${td}>${s.g}</td><td align="right" ${td}>${s.a}</td><td align="right" ${td}>${s.cs}</td></tr>`).join('')}</table>`:''}
+ ${sh?`<p style="margin-top:14px"><a href="${esc(sh.url)}">Open the Google Sheet</a></p>`:''}</div>`;
+ return{subject:`Scores: ${title} (${g.date})`,text,html}}
+async function ksMail(c,g,manual){const e=S.email;
+ if(!e.on||!emailOK(e.to)){if(manual){V.ksMail={g:g.id,state:'err',why:e.on?'Add a valid email address below first.':'Turn on the email below first.'};render()}return}
+ const r=ksReport(c,g);
+ if(!window.claude||!window.claude.use){g.emailed=Date.now();save();V.ksMail={g:g.id,state:'opened'};render();location.href=mailtoOf(e.to,r,6000);return}
+ V.ksMail={g:g.id,state:'sending'};render();
+ try{const m=await window.claude.use('mcp');if(!m)throw new Error('none');await m.callTool('Gmail','send_message',{to:[e.to],subject:r.subject,body:r.text,htmlBody:r.html});
+  g.emailed=Date.now();save();V.ksMail={g:g.id,state:'sent'};toast('Stats emailed to '+e.to)}
+ catch(err){V.ksMail={g:g.id,state:'err',why:'The app couldn\'t send it from your Gmail just now. Use Copy the stats and paste them into an email.'}}
  render()}
+function ksAfterHTML(c,g){const e=S.email,m=V.ksMail&&V.ksMail.g===g.id?V.ksMail:null,sm=V.ksSheet&&V.ksSheet.c===c.id?V.ksSheet:null,sh=ksSheetOf(c);const can=!!(window.claude&&window.claude.use);
+ const mail=m&&m.state==='sending'?'Sending the stats…':m&&m.state==='opened'?'Your email app should open with the stats filled in. Press send there.':m&&m.state==='err'?m.why:g.emailed?`✓ Stats emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.`:e.on&&emailOK(e.to)?'Not emailed yet.':'Turn on the email below to send the stats to the coach.';
+ const sheet=!can?'On the phone app, use Copy for Google Sheets on the '+(c.single?'Keep My Scores':'season')+' page and paste it into your sheet.':sm&&sm.state==='busy'?'Updating the Google Sheet…':sm&&sm.state==='err'?esc(sm.why):sh?`✓ <a href="${esc(sh.url)}" target="_blank" rel="noopener">Google Sheet</a> ${sm&&sm.state==='ok'?'updated with this game.':'linked.'}`:'No Google Sheet yet.';
+ return`<div class="card"><h3>Full time: email and Google Sheet</h3><p class="note">📧 ${mail}</p><p class="note">📊 ${sheet}</p>
+ <div class="row"><button class="btn go" data-act="ksMailNow">${g.emailed?'Email the stats again':'Email the stats'}</button>${can?`<button class="btn" data-act="ksSheetNow">${sh?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn" data-act="ksCopyStats">Copy the stats</button></div></div>${emailCard('game')}`}
 const KSACT={
  kms(){go({p:'kms'})},
  ksQuick(){const c=ksNewComp(true);const g=ksNewGame(c);c.games.push(g);save();go({p:'ksGame',sid:c.id,sgid:g.id})},
@@ -892,12 +927,16 @@ const KSACT={
  ksAgainstUndo(){const g=ksg();g.against=Math.max(0,g.against-1);save();render()},
  ksDelGoal(d,prev){if(!armed('ksg'+d.i,prev))return;ksg().goals.splice(+d.i,1);save();render()},
  ksGk(d){const g=ksg();g.gk=g.gk===d.id?null:d.id;save();render()},
- ksDone(){const c=kcomp(),g=ksg();g.done=true;save();if(c.single)go({p:'kms'});else go({p:'ksComp',sid:c.id});toast('Game saved')},
+ ksDone(){const c=kcomp(),g=ksg();if(g.done){if(c.single)go({p:'kms'});else go({p:'ksComp',sid:c.id});return}g.done=true;save();render();window.scrollTo(0,document.body.scrollHeight);toast('Game saved');
+  (async()=>{if(window.claude&&window.claude.use)await ksSync(c,true);await ksMail(c,g,false)})()},
  ksDelGame(d,prev){if(!armed('ksdg',prev))return;const c=kcomp();c.games=c.games.filter(x=>x.id!==V.sgid);if(c.single&&!c.games.length)S.kms.comps=KS().comps.filter(x=>x.id!==c.id);save();go(c.single?{p:'kms'}:{p:'ksComp',sid:c.id})},
  ksDelComp(d,prev){if(!armed('ksdel',prev))return;S.kms.comps=KS().comps.filter(x=>x.id!==V.sid);save();go({p:'kms'})},
  ksCopyGame(){const c=kcomp(),g=ksg(),tm=S.teams.find(t=>t.id===c.teamId);const by={};g.goals.forEach(x=>{const n=kName(c,x.by);by[n]=(by[n]||0)+1});const as={};g.goals.filter(x=>x.assist).forEach(x=>{const n=kName(c,x.assist);as[n]=(as[n]||0)+1});
   const t=`${tm?tm.name:'Us'} ${g.goals.length} - ${g.against} ${g.opp||'Them'}\n${g.date}\n\nGoals: ${Object.entries(by).map(([n,k])=>n+(k>1?' x'+k:'')).join(', ')||'none'}\nAssists: ${Object.entries(as).map(([n,k])=>n+(k>1?' x'+k:'')).join(', ')||'none'}${g.against===0&&g.gk?`\nClean sheet: ${kName(c,g.gk)}`:''}`;copyText(t,'Copied. Paste it into WhatsApp.')},
- ksSheet(){ksSync()},
+ ksSheet(){ksSync(kcomp())},
+ ksSheetNow(){ksSync(kcomp())},
+ ksMailNow(){ksMail(kcomp(),ksg(),true)},
+ ksCopyStats(){copyText(ksReport(kcomp(),ksg()).text,'Stats copied')},
  ksCopySheet(){copyText(tsv(ksGrid(kcomp())),'Copied. Paste into cell A1 of a Google Sheet.')},
  ksCsv(){const c=kcomp();const blob=new Blob([csv(ksGrid(c))],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(c.name||'scores').replace(/[^\w -]+/g,'')+'.csv';document.body.appendChild(a);a.click();a.remove()}};
 
