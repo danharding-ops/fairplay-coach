@@ -652,7 +652,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
   <h2 style="margin-top:28px">Minutes by player</h2>
   <div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Vs fair</th><th>Positions</th>${POS.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">1st choice</th></tr></thead><tbody>${rows.map(({id,s})=>`<tr><td><b>${esc(pname(c,id))}</b>${capOf(g,id)?` <span class="chip">max ${capOf(g,id)}</span>`:''}</td><td class="n">${s.tot}</td><td class="n">${diff(s.tot-(fm[id]||0))}</td><td>${bar(s)}</td>${POS.map(x=>`<td class="n">${s[x]||'–'}</td>`).join('')}<td class="n">${s.tot?Math.round(s.fav/s.tot*100)+'%':'–'}</td></tr>`).join('')}</tbody></table></div>
 `;ftPart=`${potmHTML(c,g)}${notesHTML(c,g)}${mailHTML(c,g)}`}
- const ph=V.phase||(!g.blocks?'pre':(c.single?g.finished:g.played)?'ft':'ko');
+ const ph=V.phase||((c.single?g.finished:g.played)&&g.blocks?'ft':'pre');
  const noPlan=()=>`<div class="card"><p>Make your plan in <b>Pre-Match</b> first.</p><button class="btn go" data-act="phase" data-v="pre">Go to Pre-Match</button></div>`;
  const preHTML=()=>` <div class="card">${c.single?teamLine(teamOf(c)):''}
  <div class="grid2" style="margin-top:8px"><label><small>Opponent (optional)</small><input data-f="opp" value="${esc(g.opp)}" placeholder="e.g. Riverside Rovers"></label>${c.single?'':`<label><small>Date</small><input type="date" data-f="date" value="${esc(g.date)}"></label>`}</div>
@@ -663,13 +663,13 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
  <p class="note">${g.avail.length} playing, ${N} on the pitch at once.${g.avail.length<N?' <b class="off-c">Not enough players to fill every position, so a midfield spot stays empty.</b>':''} Minutes go in whole parts of the game, so a limit that falls mid-part is rounded down.</p>
  <div class="setsum"><div><span class="lab">Match settings for this game</span><b>${esc(setSum(g.set))}</b></div><button class="btn small" data-act="toStep">Change</button></div>
  ${lineupCard(c,g)}
- <p style="margin-top:14px"><button class="btn go big${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?(g.manual?'Start again from my line-up':'Shuffle a new plan'):'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
+ <p style="margin-top:14px">${g.blocks?'<button class="btn go big" data-act="phase" data-v="ko">Next: Kick-Off ›</button> ':''}<button class="btn ${g.blocks?'':'go big'}${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?(g.manual?'Start again from my line-up':'Shuffle a new plan'):'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
 `;
  return`<section class="band"><h1>${c.single?'Single game':g.opp?'vs '+esc(g.opp):'New game'}</h1>
  ${phaseBar(g)}
- ${ph==='pre'?preHTML():ph==='ko'?(plan||noPlan()):(ftPart||noPlan())}
+ ${ph==='pre'?preHTML():ph==='ko'?(plan?plan+'<p style="margin-top:22px"><button class="btn go big" data-act="phase" data-v="ft">Next: Full-Time ›</button></p>':noPlan()):(ftPart||noPlan())}
  ${ph==='pre'?`${c.single?'':`<p style="margin-top:30px"><button class="btn ${V.arm==='game'?'warn':''}" data-act="delGame">${V.arm==='game'?'Tap again to delete this game':'Delete this game'}</button></p>`}`:''}</section>`}
-function phaseBar(g){const ph=V.phase||(!g.blocks?'pre':(ctx().single?g.finished:g.played)?'ft':'ko');
+function phaseBar(g){const ph=V.phase||((ctx().single?g.finished:g.played)&&g.blocks?'ft':'pre');
  return`<div class="phases" role="tablist">${[['pre','Pre-Match','📋'],['ko','Kick-Off','⏱'],['ft','Full-Time','🏁']].map(([k,l,ic])=>`<button role="tab" class="${ph===k?'on':''}" aria-selected="${ph===k}" data-act="phase" data-v="${k}"><span aria-hidden="true">${ic}</span>${l}</button>`).join('')}</div>`}
 /* ---------- match report email ---------- */
 const emailOK=a=>/^[^\s@<>"]+@[^\s@<>"]+\.[^\s@<>"]+$/.test(a||'');
@@ -1153,6 +1153,7 @@ function updClock(){if(V.p!=='game')return;const g=game();const el=$('clk');if(!
  else info=`Last part. Full time in ${mmss(total-ms)}.`;
  $('clkInfo').textContent=info;
  if(ms>=total&&g.clock&&g.clock.run&&!g.emailed&&S.email.on&&!V.autoSent){V.autoSent=g.id;sendReport(false)}
+ if(ms>=total&&g.clock&&g.clock.run&&V.autoFt!==g.id&&(V.phase||'ko')==='ko'){V.autoFt=g.id;V.phase='ft';render();toast('Full time. Here is everything for after the game.',4000);window.scrollTo(0,0)}
  if(g.clock&&g.clock.run&&i<g.blocks.length-1){const nx=startMin(g,i+1)*60000;if(nx-ms<=60000&&V.warned!==i+1){V.warned=i+1;beep(1,660);buzz(200)}}
  if(g.clock&&g.clock.run&&V.live!==i&&ms<total){const changed=V.live!==undefined;V.live=i;V.tab=i;V.sel=null;V.slot=null;if(changed){V.alert=true;beep(3,880);buzz([400,150,400,150,400]);clearTimeout(V.alertT);V.alertT=setTimeout(()=>{V.alert=false;render()},12000)}render()}
  if(V.alert){const el2=$('clkInfo');if(el2)el2.textContent='CHANGE NOW. '+el2.textContent}}
