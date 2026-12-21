@@ -657,7 +657,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
  const preHTML=()=>` <div class="card">${c.single?teamLine(teamOf(c)):''}
  <div class="grid2" style="margin-top:8px"><label><small>Opponent (optional)</small><input data-f="opp" value="${esc(g.opp)}" placeholder="e.g. Riverside Rovers"></label>${c.single?'':`<label><small>Date</small><input type="date" data-f="date" value="${esc(g.date)}"></label>`}</div>
  <p class="lab" style="margin-top:16px">Who's playing today? Tap a name to leave them out.</p>${tip('To limit a player\'s minutes, type the most they can play in the box beside their name.')}
- <div class="row" style="margin:4px 0 8px"><a class="btn small" href="${waLink(askText(c,g))}" target="_blank" rel="noopener">Ask parents on WhatsApp</a><button class="btn small" data-act="copyAsk">Copy the message</button></div>
+ <div class="row" style="margin:4px 0 8px"><a class="btn small" href="${waLink(askText(c,g))}" target="_blank" rel="noopener">Ask parents on WhatsApp</a></div>
  <div class="plist">${squad.map(p=>{const on=g.avail.includes(p.id);const pl=planOf(g,p.id);return`<div class="prow2${on?'':' out'}"><button class="pin${on?'':' off'}" data-act="avail" data-id="${p.id}" aria-pressed="${on}">${esc(p.name||'No name')}</button>${on?(pl.length?`<span class="note" style="width:110px">${planTotal(pl)} min planned</span>`:`<label class="cap"><input aria-label="Most minutes for ${esc(p.name||'this player')}" type="number" inputmode="numeric" min="1" max="${g.set.len}" data-f="cap" data-id="${p.id}" value="${g.caps&&g.caps[p.id]?g.caps[p.id]:''}" placeholder="Max: none"></label>`):'<span class="note">Not playing</span>'}
  ${on&&(S.adv||pl.length)?`<div class="pplan">${pl.length?`<span><b>Plan:</b> ${pl.map(x=>`${posLabel(x.v)} ${x.m}'`).join(' → ')}</span>`:''}<button class="linkbtn" data-act="planOpen" data-id="${p.id}">${V.openPlan===p.id?'Close':pl.length?'Change':'Set positions and times'}</button></div>${V.openPlan===p.id?planEditor(g,p):''}`:''}</div>`}).join('')}</div>
  <p class="note">${g.avail.length} playing, ${N} on the pitch at once.${g.avail.length<N?' <b class="off-c">Not enough players to fill every position, so a midfield spot stays empty.</b>':''} Minutes go in whole parts of the game, so a limit that falls mid-part is rounded down.</p>
@@ -819,15 +819,10 @@ function ftCard(o){return`<div class="card ftcard"><h3>Full time</h3>
  <div class="row"><button class="btn green big" data-act="${o.finishAct}">${o.done?'Finished ✓':'Game finished'}</button>${o.undo||''}</div>
  <p class="note">${o.note}</p>
  <div class="ftsec"><h4>📲 Parents</h4><p class="note">${o.pnote}</p>
- <div class="row"><a class="btn go" data-wa data-share="${o.copyAct}" href="${waLink(o.text)}" target="_blank" rel="noopener">${canShare()?'Send to parents':'Send on WhatsApp'}</a><button class="btn" data-act="${o.copyAct}">Copy</button></div>
+ <div class="row"><a class="btn go" data-wa href="${waLink(o.text)}" target="_blank" rel="noopener">Send on WhatsApp</a></div><p class="note">WhatsApp opens with the message ready. Pick your parents' group or one person and press send.</p>
  <details class="peek"><summary>See the message</summary><pre class="share">${esc(o.text)}</pre></details></div>
  <div class="ftsec"><h4>📧 Coach report</h4>${o.coach}</div></div>${emailLine()}`}
 const canShare=()=>!!(navigator.share&&!window.claude&&matchMedia('(pointer:coarse)').matches);
-function shareCard(t,note,copyAct){return`<div class="card"><h3>Share with parents</h3><p class="note">${note}</p>
- <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="${copyAct}">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
-function shareHTML(c,g){const t=parentText(c,g);
- return`<div class="card"><h3>Share with parents</h3><p class="note">A short, friendly summary: minutes, player of the match, goals and your comment.</p>
- <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="copyParents">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
 function offPanel(c,g){const bi=curPart(g),out=g.out||{},late=g.late||{};const from=startMin(g,bi);
  if(!V.offOpen)return`<button class="btn warn big offbtn" data-act="offOpen">🩹 Injury or take a player off</button>`;
  const here=id=>out[id]===undefined&&!(late[id]!==undefined&&bi<late[id]);
@@ -1285,9 +1280,6 @@ const ACT={
 };
 Object.assign(ACT,KACT,KSACT);
 document.addEventListener('click',e=>{if(V.tmenu&&!e.target.closest('.tmenu,#tbadge')){e.stopPropagation();e.preventDefault();V.tmenu=false;render()}},true);
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-share]');if(!a||!canShare())return;e.preventDefault();
- const k=a.dataset.share;const t=k==='kCopyParents'?kParentText(kgame()):k==='ksCopyGame'?ksParentText(kcomp(),ksg()):parentText(ctx(),game());
- navigator.share({text:t}).catch(err=>{if(err&&err.name!=='AbortError')location.href=waLink(t)})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V.tmenu){V.tmenu=false;render()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;if(el.dataset.why){toast(el.dataset.why,5000);return}const a=el.dataset.act,prev=V.arm;V.arm=null;
  try{if(ACT[a])ACT[a](el.dataset,prev);else if(prev)render()}catch(err){console.error(err);toast('Sorry, that did not work ('+(err&&err.message||err)+'). Please screenshot this for Claude.',8000);try{render()}catch(e2){}}});
