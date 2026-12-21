@@ -308,6 +308,10 @@ details.tip div{padding:4px 0 2px 2px;line-height:1.45}
 .shirt input{text-align:center;padding:8px 4px}
 .logo{white-space:nowrap}
 .tbadge{all:unset;cursor:pointer;margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;max-width:42vw;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 15px/1.1 system-ui,sans-serif}
+.ftcard .ftsec{border-top:1px solid #e3e8ef;margin-top:14px;padding-top:12px}
+.ftcard h4{margin:0 0 4px;font-size:16px}
+.ftcard .peek summary{cursor:pointer;font-weight:600;margin-top:10px;color:var(--ink2,#566578)}
+.ftcard .peek pre{margin-top:8px}
 .tbadge span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tbadge:focus-visible{outline:3px solid var(--sun)}
 .tmenu{position:fixed;top:64px;right:max(4vw,14px);z-index:20;background:#fff;color:#0b1726;border-radius:14px;box-shadow:0 14px 40px rgba(4,12,24,.3);padding:8px;min-width:240px;max-width:92vw}
@@ -333,10 +337,11 @@ const kname=k=>{if(!k)return'';const[p,sd]=k.split('-');return sd?SIDE[sd]+' '+(
 const prefFit=(pl,s)=>{let best=null;pl.p.forEach((v,k)=>{if(!v)return;let sc=null;if(v===s.pos||v===s.k)sc=3-k;else if(v.split('-')[0]===s.pos)sc=Math.max(.3,3-k-1.2);if(sc!==null&&(best===null||sc>best))best=sc});return best};
 const isFav=(pl,s)=>!!pl&&!!s&&(pl.p[0]===s.pos||pl.p[0]===s.k);
 const FORMS={5:['2-1-1','1-2-1','2-2','1-1-2','3-1','1-1-1-1'],
+ 6:['2-2-1','2-1-2','3-1-1','1-3-1','1-2-2','2-3','3-2','1-2-1-1'],
  7:['2-3-1','3-2-1','3-1-2','2-2-2','1-3-2','2-1-2-1','1-2-1-2'],
  9:['3-3-2','3-4-1','2-4-2','3-2-3','2-3-3','3-1-3-1','2-3-2-1'],
  11:['4-4-2','4-3-3','3-5-2','4-5-1','4-2-3-1','3-4-3','4-1-4-1','5-3-2','4-4-1-1','4-3-2-1']};
-const LENS={5:[20,30,40],7:[40,50,60],9:[50,60,70],11:[60,70,80,90]};
+const LENS={5:[20,30,40],6:[30,40,50],7:[40,50,60],9:[50,60,70],11:[60,70,80,90]};
 const KEY='fairplay.v1';
 const EX=[['Alfie','GK','DEF-C','MID-C'],['Bella','MID-C','FWD-C','DEF-C'],['Charlie','FWD-C','MID-R',''],['Daisy','DEF-L','MID-L','GK'],['Ethan','MID-R','DEF-R','FWD-R'],['Freya','FWD-L','MID-L','DEF-L'],['George','DEF-R','GK','MID-R'],['Harper','MID-L','FWD-C',''],['Isaac','DEF-C','MID-C','FWD-C'],['Jess','FWD-R','DEF-R','MID-C']];
 const uid=()=>Math.random().toString(36).slice(2,9);
@@ -507,13 +512,13 @@ function heroPitch(){const sl=slots({fmt:7,form:'2-3-1'});return`<div class="pit
 function seg(act,opts,cur,scope){return`<div class="seg">${opts.map(o=>`<button class="${String(o[0])===String(cur)?'on':''}" data-act="${act}" data-v="${esc(o[0])}" data-scope="${scope}" aria-pressed="${String(o[0])===String(cur)}">${esc(o[1])}</button>`).join('')}</div>`}
 function settingsHTML(s,scope){const B=blockLens(s.len,partsOf(s)).length;const custom=!FORMS[s.fmt].includes(s.form)||V.custom===scope;
  return`<div class="grid2">
- <div><span class="lab">Team size</span>${seg('fmt',[5,7,9,11].map(n=>[n,n+'-a-side']),s.fmt,scope)}</div>
- <div><span class="lab">Formation (from the back: defence, midfield, attack)</span><div class="seg">${FORMS[s.fmt].filter((f,i)=>S.adv||i<4||f===s.form).map(f=>`<button class="${f===s.form&&!custom?'on':''}" data-act="form" data-v="${f}" data-scope="${scope}">${f}</button>`).join('')}${S.adv||custom?`<button class="${custom?'on':''}" data-act="custom" data-scope="${scope}">Custom</button>`:''}</div>
- ${custom?`<label style="margin-top:8px;display:block"><small>Your own formation</small><input data-f="custom" data-scope="${scope}" value="${FORMS[s.fmt].includes(s.form)?'':esc(s.form)}" placeholder="e.g. ${s.fmt===5?'1-2-1':s.fmt===7?'2-2-2':s.fmt===9?'3-2-2-1':'4-1-2-1-2'}" inputmode="numeric" style="max-width:220px"></label><p class="note">From the back, adding up to ${s.fmt-1}, like ${FORMS[s.fmt][0]}.</p>`:''}</div>
+ <div><span class="lab">Team size</span>${seg('fmt',[5,6,7,9,11].map(n=>[n,n+'-a-side']),s.fmt,scope)}</div>
+ <div><span class="lab">Formation (from the back: defence, midfield, attack)</span><div class="seg">${FORMS[s.fmt].filter((f,i)=>S.adv||i<4||f===s.form).map(f=>`<button class="${f===s.form&&!custom?'on':''}" data-act="form" data-v="${f}" data-scope="${scope}">${f}</button>`).join('')}<button class="${custom?'on':''}" data-act="custom" data-scope="${scope}">Custom</button></div>
+ ${custom?`<label style="margin-top:8px;display:block"><small>Your own formation</small><input data-f="custom" data-scope="${scope}" value="${FORMS[s.fmt].includes(s.form)?'':esc(s.form)}" placeholder="e.g. ${s.fmt===5?'1-2-1':s.fmt===6?'2-1-1-1':s.fmt===7?'2-2-2':s.fmt===9?'3-2-2-1':'4-1-2-1-2'}" inputmode="numeric" style="max-width:220px"></label><p class="note">From the back, adding up to ${s.fmt-1}, like ${FORMS[s.fmt][0]}.</p>`:''}</div>
  <div><span class="lab">Game length in minutes</span><div class="row"><input type="number" inputmode="numeric" min="5" max="120" style="max-width:110px" data-f="len" data-scope="${scope}" value="${s.len}" aria-label="Game length in minutes">${seg('lenp',LENS[s.fmt].map(n=>[n,n+' min']),s.len,scope)}</div></div>
  <div><span class="lab">How many changes can you make?</span>${seg('roll',[[0,'Set number'],[1,'Unlimited (rolling subs)']],s.rolling?1:0,scope)}${s.rolling?`<p class="lab" style="margin-top:10px">Plan a change every</p>${seg('every',[[3,'3 min'],[5,'5 min'],[8,'8 min'],[10,'10 min']],s.every||5,scope)}<p class="note">Changes about every ${s.every||5} min: ${B} part${B>1?'s':''}.</p>`:`<div class="step" style="margin-top:8px"><button data-act="chg" data-v="-1" data-scope="${scope}" aria-label="Fewer changes">−</button><b>${s.changes}</b><button data-act="chg" data-v="1" data-scope="${scope}" aria-label="More changes">+</button></div><p class="note">Count half-time if you use it. The game is split into ${B} part${B>1?'s':''} of about ${Math.round(s.len/B)} min.</p>`}</div>
  ${S.adv||s.swap?`<div><span class="lab">Most players you can swap at each change</span>${seg('swap',[[0,'No limit'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],s.swap,scope)}</div>`:''}
- </div><p><button class="linkbtn" data-act="adv">${S.adv?'Hide advanced options':'Show advanced options (more formations, custom formation, swap limit, position plans, moving spots)'}</button></p>`}
+ </div><p><button class="linkbtn" data-act="adv">${S.adv?'Hide advanced options':'Show advanced options (more formations, swap limit, position plans, moving spots)'}</button></p>`}
 function squadHTML(tm){
  const o=(val,lab,v)=>`<option value="${val}"${v===val?' selected':''}>${lab}</option>`;
  const opts=v=>`<option value="">None</option>${o('GK','GK · Goalkeeper',v)}${['DEF','MID','FWD'].map(p=>`<optgroup label="${PN[p]}">${o(p,p+' · '+PN[p]+', any side',v)}${['L','C','R'].map(sd=>o(p+'-'+sd,CODE[p+'-'+sd]+' · '+kname(p+'-'+sd),v)).join('')}</optgroup>`).join('')}`;
@@ -553,7 +558,7 @@ function settingsView(){
  <section>${emailCard('home')}
  <div class="card"><h3>Player of the match</h3><p class="note">Pick one after each game and keep count.</p>${seg('potmOn',[[1,'On'],[0,'Off']],S.potm?1:0,'x')}</div>
  <div class="card"><h3>Sound and vibration</h3><p class="note">Beeps for each change during a match.</p>${seg('soundSet',[[1,'On'],[0,'Off']],S.sound?1:0,'x')}</div>
- <div class="card"><h3>Advanced options</h3><p class="note">More formations, custom formations, swap limits, position plans and moving spots.</p>${seg('advSet',[[0,'Hide'],[1,'Show']],S.adv?1:0,'x')}</div>
+ <div class="card"><h3>Advanced options</h3><p class="note">More formations, swap limits, position plans and moving spots.</p>${seg('advSet',[[0,'Hide'],[1,'Show']],S.adv?1:0,'x')}</div>
  <div class="card"><h3>App look</h3><p class="note">Your teams and games stay the same.</p><div class="lookpick">${[['pro','New look','lk-pro'],['classic','Classic look','lk-classic']].map(o=>`<button class="${(S.look||'pro')===o[0]?'on':''}" data-act="look" data-v="${o[0]}" aria-pressed="${(S.look||'pro')===o[0]}"><i class="${o[2]}"></i>${o[1]}</button>`).join('')}</div></div></section>
  <section><div class="card" id="backup"><h3>Backup and moving your data</h3>
  <p class="note">${S.lastBackup?`Last backup: ${new Date(S.lastBackup).toLocaleDateString()}.`:'No backup yet.'} Your data lives on this ${window.claude&&window.claude.use?'Claude account':'phone'}.</p>
@@ -602,7 +607,7 @@ function ctxView(){const c=ctx();if(!c)return home();const n=sq(c).length;
   <div class="list" style="margin-top:16px">${gl.map(g=>`<button class="item" data-act="openGame" data-id="${g.id}"><b>${g.opp?'vs '+esc(g.opp):'Game'}</b><span class="mute">${esc(g.date||'')}</span><span class="chip ${g.played?'done':''}">${g.played?'Played':g.blocks?'Planned':'Not planned'}</span></button>`).join('')||'<p class="mute">No games yet.</p>'}</div>`}
  if(tab==='table'){const st=seasonStats(c);const rows=sq(c).map(p=>({p,s:st[p.id]})).sort((a,b)=>(a.s.tot-a.s.fair)-(b.s.tot-b.s.fair));const k=c.games.filter(g=>g.played).length;
   body=k?`<p>Across <b>${k}</b> played game${k>1?'s':''}. "Vs fair" shows minutes above or below each child's fair share, so anyone in red gets extra time in the next plan.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Games</th><th class="n">Minutes</th><th class="n">Vs fair</th><th>Positions</th>${POS.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">1st choice</th><th class="n">Goals</th><th class="n">Assists</th></tr></thead><tbody>${rows.map(({p,s})=>`<tr><td><b>${esc(p.name||'No name')}</b>${variety(s)}</td><td class="n">${s.games}</td><td class="n">${s.tot}</td><td class="n">${diff(s.tot-s.fair)}</td><td>${bar(s)}</td>${POS.map(x=>`<td class="n">${s[x]||'–'}</td>`).join('')}<td class="n">${s.tot?Math.round(s.fav/s.tot*100)+'%':'–'}</td><td class="n">${s.goals||'–'}</td><td class="n">${s.ast||'–'}</td></tr>`).join('')}</tbody></table></div>${legend()}${tip('A "mostly" label means a player has spent over 75% of their time in one area. The planner gently moves them around, unless it\'s their favourite.')}`
-  :`<div class="card"><h3>Nothing to show yet</h3><p>After a match, open it and tap <b>Mark as played</b>. Its minutes then count here.</p></div>`}
+  :`<div class="card"><h3>Nothing to show yet</h3><p>After a match, open it and tap <b>Game finished</b>. Its minutes then count here.</p></div>`}
  if(tab==='potm')body=awardsHTML(teamOf(c));
   if(tab==='set')body=`<label><small>Season name</small><input data-f="cname" value="${esc(c.name)}" style="max-width:360px"></label><h3 style="margin:20px 0 10px">Default match settings</h3><p class="note">New games in this season start with these. They began as ${esc(teamOf(c)?teamOf(c).name:'the team')}'s settings. You can change them for any single game.</p>${settingsHTML(c.set,'ctx')}<h3 style="margin:24px 0 6px">Goalkeeper turns</h3>${tip('Each game, one outfield player has a turn in goal for the first part, starting with whoever has been in goal least this season.')}${seg('gkTurn',[[1,'On'],[0,'Off']],c.gkTurn?1:0,'x')}<p style="margin-top:30px"><button class="btn ${V.arm==='season'?'warn':''}" data-act="delSeason">${V.arm==='season'?'Tap again to delete this season':'Delete this season'}</button></p>`;
  return`<section class="band"><h1>${esc(c.name)}</h1><p class="mute">${esc(teamOf(c)?teamOf(c).name:'No team picked yet')}</p><div class="tabs seg" role="tablist">${tabs.map(([k,l])=>`<button role="tab" class="${tab===k?'on':''}" aria-selected="${tab===k}" data-act="tab" data-t="${k}">${l}</button>`).join('')}</div>${body}</section>`}
@@ -646,7 +651,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
   <div>${tab==='all'?`<h3>Change plan</h3>${g.blocks.map((b,i)=>changeHTML(c,g,i)).join('')}`:`<h3>${tab===0?'Starting line-up':'This change'}</h3>${changeHTML(c,g,tab)}${tab<g.blocks.length-1?`<button class="btn small" data-act="view" data-t="${tab+1}">Next part</button>`:''}`}</div></div>
   <h2 style="margin-top:28px">Minutes by player</h2>
   <div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Vs fair</th><th>Positions</th>${POS.map(x=>`<th class="n">${x}</th>`).join('')}<th class="n">1st choice</th></tr></thead><tbody>${rows.map(({id,s})=>`<tr><td><b>${esc(pname(c,id))}</b>${capOf(g,id)?` <span class="chip">max ${capOf(g,id)}</span>`:''}</td><td class="n">${s.tot}</td><td class="n">${diff(s.tot-(fm[id]||0))}</td><td>${bar(s)}</td>${POS.map(x=>`<td class="n">${s[x]||'–'}</td>`).join('')}<td class="n">${s.tot?Math.round(s.fav/s.tot*100)+'%':'–'}</td></tr>`).join('')}</tbody></table></div>
-`;ftPart=`${c.single?'':`<div class="card row"><div style="flex:1 1 220px"><h3>${g.played?'Counted in the season':'After the match'}</h3><p class="note">${g.played?'These minutes are in the season table.':'Tap when the game is over so the minutes count.'}</p></div><button class="btn ${g.played?'':'green'}" data-act="played">${g.played?'Undo played':'Mark as played'}</button></div>`}${potmHTML(c,g)}${notesHTML(c,g)}${shareHTML(c,g)}${mailHTML(c,g)}`}
+`;ftPart=`${potmHTML(c,g)}${notesHTML(c,g)}${mailHTML(c,g)}`}
  const ph=V.phase||(!g.blocks?'pre':(c.single?g.finished:g.played)?'ft':'ko');
  const noPlan=()=>`<div class="card"><p>Make your plan in <b>Pre-Match</b> first.</p><button class="btn go" data-act="phase" data-v="pre">Go to Pre-Match</button></div>`;
  const preHTML=()=>` <div class="card">${c.single?teamLine(teamOf(c)):''}
@@ -732,10 +737,12 @@ function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
  else if(m&&m.state==='opened')st='<p class="note">Your email app should open with the report filled in. Press send there. If it didn\'t open, use Copy the report below.</p><p><button class="btn small" data-act="copyReport">Copy the report</button></p>';
  else if(m&&m.state==='fallback'){const r=reportFor(c,g);st=`<div class="banner" style="display:block"><b>${esc(m.why)}</b> You can still send it yourself: <a href="mailto:${encodeURIComponent(e.to||'')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text.slice(0,1800))}">open it in your email app</a>${e.to?' (to '+esc(e.to)+')':''}, or copy it and paste it into an email.<p><button class="btn small" data-act="copyReport">Copy the report</button></p></div>`}
  else if(g.emailed)st=`<p class="note">Report emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.</p>`;
- return`<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The report goes to ${esc(e.to)} when you tap Game finished${c.single?'':', and the minutes count towards the season'}.`:`Tap Game finished${c.single?'':' to count the minutes towards the season'}. Turn on email in Settings to get the details by email.`}</p></div>
- <button class="btn green" data-act="finish">${(c.single?g.finished:g.played)?'Finished ✓':'Game finished'}</button><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}
- <div class="row" style="margin-top:10px"><button class="btn" data-act="toKmm">${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'⏱ Update in Keep My Minutes':'⏱ Send to Keep My Minutes'}</button>${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'<button class="linkbtn" data-act="openKmm">Open it</button>':''}</div>
- <p class="note">Goes under <b>${esc((teamOf(c)||{}).name||'this team')}</b>.</p></div>${emailLine()}`}
+ const done=c.single?g.finished:g.played;const kin=g.kmmId&&KM().games.some(x=>x.id===g.kmmId);
+ return ftCard({finishAct:'finish',done,copyAct:'copyParents',text:parentText(c,g),
+  undo:!c.single&&g.played?'<button class="linkbtn" data-act="played">Take it out of the season table</button>':'',
+  note:`Saves the game${c.single?'':', adds the minutes to the season'}, puts the goals into Keep My Scores${e.on&&emailOK(e.to)?` and emails the report to ${esc(e.to)}`:''}.`,
+  pnote:'Minutes, player of the match, goals and your comment.',
+  coach:`<div class="row"><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button><button class="btn" data-act="toKmm">${kin?'⏱ Update in Keep My Minutes':'⏱ Send to Keep My Minutes'}</button>${kin?'<button class="linkbtn" data-act="openKmm">Open it</button>':''}</div>${st}<p class="note">Minutes go under <b>${esc((teamOf(c)||{}).name||'this team')}</b>.</p>`})}
 
 /* ---------- per-player position plans ---------- */
 const planOf=(g,id)=>((g.plans||{})[id]||[]).filter(x=>x&&x.m>0&&x.v);
@@ -808,6 +815,14 @@ function parentText(c,g){const st=gameStats(c,g);const tm=teamOf(c);const ids=g.
  if(g.comment)t+=`\n\n${g.comment}`;return t+'\n\nThanks all!'}
 function askText(c,g){const tm=teamOf(c);return`Hi all. ${tm?tm.name:'We'} play${tm?'':''}${g.opp?' '+g.opp:' our next game'} on ${g.date||'the next match day'}. Please reply if your child CAN'T make it, so I can plan fair playing time for everyone. Thanks!`}
 const waLink=t=>'https://wa.me/?text='+encodeURIComponent(t);
+function ftCard(o){return`<div class="card ftcard"><h3>Full time</h3>
+ <div class="row"><button class="btn green big" data-act="${o.finishAct}">${o.done?'Finished ✓':'Game finished'}</button>${o.undo||''}</div>
+ <p class="note">${o.note}</p>
+ <div class="ftsec"><h4>📲 Parents</h4><p class="note">${o.pnote}</p>
+ <div class="row"><a class="btn go" data-wa data-share="${o.copyAct}" href="${waLink(o.text)}" target="_blank" rel="noopener">${canShare()?'Send to parents':'Send on WhatsApp'}</a><button class="btn" data-act="${o.copyAct}">Copy</button></div>
+ <details class="peek"><summary>See the message</summary><pre class="share">${esc(o.text)}</pre></details></div>
+ <div class="ftsec"><h4>📧 Coach report</h4>${o.coach}</div></div>${emailLine()}`}
+const canShare=()=>!!(navigator.share&&!window.claude&&matchMedia('(pointer:coarse)').matches);
 function shareCard(t,note,copyAct){return`<div class="card"><h3>Share with parents</h3><p class="note">${note}</p>
  <pre class="share">${esc(t)}</pre><div class="row"><button class="btn go" data-act="${copyAct}">Copy for parents</button><a class="btn" data-wa href="${waLink(t)}" target="_blank" rel="noopener">Send on WhatsApp</a></div></div>`}
 function shareHTML(c,g){const t=parentText(c,g);
@@ -843,7 +858,7 @@ const kset=g=>({fmt:g.fmt,form:g.form});
 const kel=g=>{const c=g.clock||{};return(c.acc||0)+(c.run?Date.now()-c.t0:0)};
 const mm=ms=>Math.floor(ms/60000);
 function knew(sid){const se=sid&&kseas(sid);const tm=(se&&S.teams.find(t=>t.id===se.teamId))||myTeam();const ts=tset(tm);const lm=tm&&lastMatch(tm.id);
- const g={id:uid(),teamId:tm?tm.id:null,date:lm?lm.date:today(),opp:lm?lm.opp:'',fmt:ts.fmt,form:FORMS[ts.fmt].includes(ts.form)?ts.form:FORMS[ts.fmt][0],len:ts.len,
+ const g={id:uid(),teamId:tm?tm.id:null,date:lm?lm.date:today(),opp:lm?lm.opp:'',fmt:ts.fmt,form:formOK(ts.form,ts.fmt)?ts.form:FORMS[ts.fmt][0],len:ts.len,
   avail:tm?tm.squad.map(p=>p.id):[],start:null,on:null,log:[],clock:{run:false,acc:0,t0:0},half:1,status:'setup',emailed:null,created:Date.now(),seasonId:sid||null};
  return g}
 /* who was on, where, and for how long */
@@ -891,8 +906,8 @@ function kmmGame(){const g=kgame();if(!g)return kmmHome();const tm=S.teams.find(
   return`<section class="band"><h1>New match</h1><p class="mute">Keep My Minutes. You pick the team and the subs.</p>
   <div class="card"><h3>1. Team and match</h3>${teamLine(tm)}
   <div class="grid2" style="margin-top:10px"><label><small>Opponent (optional)</small><input data-f="kopp" value="${esc(g.opp)}" placeholder="e.g. Riverside Rovers"></label><label><small>Date</small><input type="date" data-f="kdate" value="${esc(g.date)}"></label></div>
-  <p class="lab" style="margin-top:12px">Team size</p>${seg('kFmt',[[5,'5-a-side'],[7,'7-a-side'],[9,'9-a-side'],[11,'11-a-side']],g.fmt,'x')}
-  <p class="lab" style="margin-top:10px">Formation</p>${seg('kForm',FORMS[g.fmt].map(f=>[f,f]),g.form,'x')}
+  <p class="lab" style="margin-top:12px">Team size</p>${seg('kFmt',[[5,'5-a-side'],[6,'6-a-side'],[7,'7-a-side'],[9,'9-a-side'],[11,'11-a-side']],g.fmt,'x')}
+  <p class="lab" style="margin-top:10px">Formation</p>${(()=>{const kc=!FORMS[g.fmt].includes(g.form)||V.kcustom===g.id;return`<div class="seg">${FORMS[g.fmt].map(f=>`<button class="${f===g.form&&!kc?'on':''}" data-act="kForm" data-v="${f}">${f}</button>`).join('')}<button class="${kc?'on':''}" data-act="kCustom">Custom</button></div>${kc?`<label style="margin-top:8px;display:block"><small>Your own formation</small><input data-f="kcustom" value="${FORMS[g.fmt].includes(g.form)?'':esc(g.form)}" placeholder="e.g. ${FORMS[g.fmt][1]||FORMS[g.fmt][0]}" inputmode="numeric" style="max-width:220px"></label><p class="note">From the back, adding up to ${g.fmt-1}, like ${FORMS[g.fmt][0]}.</p>`:''}`})()}
   <label style="display:block;margin-top:10px;max-width:200px"><small>Match length in minutes</small><input type="number" inputmode="numeric" min="10" max="120" data-f="klen" value="${g.len}"></label><p class="note">These start from ${esc(tm?tm.name:'the team')}'s match settings. Changes here are just for this match.</p></div>
   <div class="card"><h3>2. Who's here today?</h3><p class="note">Tap a name to leave them out of the squad.</p><div class="plist">${(tm?tm.squad:[]).map(p=>`<button class="pin${g.avail.includes(p.id)?'':' off'}" data-act="kAvail" data-id="${p.id}">${esc(p.name||'No name')}</button>`).join('')}</div></div>
   <div class="card"><h3>3. Starting line-up</h3><p class="note">Tap a position, then tap who starts there. Everyone else starts on the bench.</p>
@@ -948,8 +963,10 @@ function kMailHTML(g){const e=S.email,m=V.kmail&&V.kmail.g===g.id?V.kmail:null;l
  else if(m&&m.state==='fallback')st=`<div class="banner" style="display:block"><b>${esc(m.why)}</b> You can copy the minutes and paste them into an email.</div>`;
  else if(g.emailed)st=`<p class="note">Minutes emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.</p>`;
  const done=g.status==='done';
- return`${shareCard(kParentText(g),'Everyone\'s minutes, ready to send to parents.','kCopyParents')}<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`Every player's minutes, the subs and the season totals go to ${esc(e.to)} when you tap Game finished.`:'Turn on email in Settings to get the minutes by email.'}</p></div>
- <button class="btn green" data-act="kFinish">${done?'Finished ✓':'Game finished'}</button><button class="btn" data-act="kSend">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}<p><button class="btn small" data-act="kCopy">Copy the full minutes report</button></p></div>${emailLine()}`}
+ return ftCard({finishAct:'kFinish',done,copyAct:'kCopyParents',text:kParentText(g),
+  note:e.on&&emailOK(e.to)?`Every player's minutes, the subs and the season totals go to ${esc(e.to)}.`:'Saves the minutes. Turn on email in Settings to get them by email.',
+  pnote:'Everyone\'s minutes.',
+  coach:`<div class="row"><button class="btn" data-act="kSend">${g.emailed?'Email it again':'Email the report now'}</button><button class="btn" data-act="kCopy">Copy the full report</button></div>${st}`})}
 function kTick(){if(V.p!=='kmmGame')return;const g=kgame();if(!g||g.status!=='live')return;const el=$('kclk');if(el)el.textContent=mmss(kel(g));
  if(!g.clock.run)return;const st=kstats(g);document.querySelectorAll('[data-kmin]').forEach(x=>{x.textContent=mm((st[x.dataset.kmin]||{ms:0}).ms)+"'"});document.querySelectorAll('[data-kmin2]').forEach(x=>{x.textContent=mm((st[x.dataset.kmin2]||{ms:0}).ms)});document.querySelectorAll('[data-kpos]').forEach(x=>{const[id,k]=x.dataset.kpos.split('|');const v=(st[id]||{})[k];x.textContent=v?mm(v):''})}
 setInterval(kTick,1000);
@@ -966,8 +983,9 @@ const KACT={
  kSeasonOpen(d){go({p:'kmmSeason',kseas:d.id})},
  kNewIn(){const g=knew(V.kseas);KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
  kSeasonDel(d,prev){if(!armed('kseasdel',prev))return;const id=V.kseas;S.kmm.seasons=KM().seasons.filter(x=>x.id!==id);S.kmm.games=KM().games.filter(g=>g.seasonId!==id);save();go({p:'kmm'})},
- kFmt(d){const g=kgame();g.fmt=+d.v;g.form=FORMS[g.fmt][0];g.start=null;V.pickSlot=null;save();render()},
- kForm(d){const g=kgame();g.form=d.v;save();render()},
+ kFmt(d){const g=kgame();g.fmt=+d.v;g.form=FORMS[g.fmt][0];V.kcustom=null;g.start=null;V.pickSlot=null;save();render()},
+ kForm(d){const g=kgame();g.form=d.v;V.kcustom=null;save();render()},
+ kCustom(){V.kcustom=kgame().id;render();const el=document.querySelector('[data-f=kcustom]');el&&el.focus()},
  kAvail(d){const g=kgame();if(g.avail.includes(d.id)){g.avail=g.avail.filter(x=>x!==d.id);if(g.start)g.start=g.start.map(x=>x===d.id?null:x)}else g.avail.push(d.id);save();render()},
  kPick(d){const g=kgame(),i=V.pickSlot;if(i==null)return;const id=d.id||null;if(id){const j=g.start.indexOf(id);if(j>=0&&j!==i)g.start[j]=g.start[i]}g.start[i]=id;
   const nx=g.start.findIndex((x,k)=>k>i&&!x);V.pickSlot=nx>=0?nx:null;save();render()},
@@ -1091,10 +1109,10 @@ function ksParentText(c,g){const tm=S.teams.find(t=>t.id===c.teamId);const by={}
 function ksAfterHTML(c,g){const e=S.email,m=V.ksMail&&V.ksMail.g===g.id?V.ksMail:null,sm=V.ksSheet&&V.ksSheet.c===c.id?V.ksSheet:null,sh=ksSheetOf(c);const can=!!(window.claude&&window.claude.use);
  const mail=m&&m.state==='sending'?'Sending the stats…':m&&m.state==='opened'?'Your email app should open with the stats filled in. Press send there.':m&&m.state==='err'?m.why:g.emailed?`✓ Stats emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}.`:e.on&&emailOK(e.to)?'Not emailed yet.':'Turn on the email below to send the stats to the coach.';
  const sheet=!can?'On the phone app, use Copy for Google Sheets on the '+(c.single?'Keep My Scores':'season')+' page and paste it into your sheet.':sm&&sm.state==='busy'?'Updating the Google Sheet…':sm&&sm.state==='err'?esc(sm.why):sh?`✓ <a href="${esc(sh.url)}" target="_blank" rel="noopener">Google Sheet</a> ${sm&&sm.state==='ok'?'updated with this game.':'linked.'}`:'No Google Sheet yet.';
- return`${shareCard(ksParentText(c,g),'The score, scorers and assists, ready to send to parents.','ksCopyGame')}<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The stats go to ${esc(e.to)} and the Google Sheet updates when you tap Game finished.`:'Tap Game finished to save it. Turn on email in Settings to send the stats.'}</p></div>
- <button class="btn green" data-act="ksDone">${g.done?'Finished ✓':'Game finished'}</button><button class="btn" data-act="ksMailNow">${g.emailed?'Email it again':'Email the report now'}</button></div>
- ${g.done||m?`<p class="note">📧 ${mail}</p>`:''}${g.done||sm?`<p class="note">📊 ${sheet}</p>`:''}
- <div class="row">${can?`<button class="btn small" data-act="ksSheetNow">${sh?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn small" data-act="ksCopyStats">Copy the stats</button></div></div>${emailLine()}`}
+ return ftCard({finishAct:'ksDone',done:g.done,copyAct:'ksCopyGame',text:ksParentText(c,g),
+  note:e.on&&emailOK(e.to)?`Saves the result, emails the stats to ${esc(e.to)} and updates the Google Sheet.`:'Saves the result. Turn on email in Settings to send the stats.',
+  pnote:'The score, scorers and assists.',
+  coach:`<div class="row"><button class="btn" data-act="ksMailNow">${g.emailed?'Email it again':'Email the report now'}</button>${can?`<button class="btn" data-act="ksSheetNow">${sh?'Update the Google Sheet':'Create the Google Sheet'}</button>`:''}<button class="btn" data-act="ksCopyStats">Copy the stats</button></div>${g.done||m?`<p class="note">📧 ${mail}</p>`:''}${g.done||sm?`<p class="note">📊 ${sheet}</p>`:''}`})}
 const KSACT={
  kms(){go({p:'kms'})},
  ksQuick(){if(!myTeam()){toast(NOTEAM,4000);return go({p:'teams'})}const c=ksNewComp(true);const g=ksNewGame(c);c.games.push(g);save();go({p:'ksGame',sid:c.id,sgid:g.id})},
@@ -1267,6 +1285,9 @@ const ACT={
 };
 Object.assign(ACT,KACT,KSACT);
 document.addEventListener('click',e=>{if(V.tmenu&&!e.target.closest('.tmenu,#tbadge')){e.stopPropagation();e.preventDefault();V.tmenu=false;render()}},true);
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-share]');if(!a||!canShare())return;e.preventDefault();
+ const k=a.dataset.share;const t=k==='kCopyParents'?kParentText(kgame()):k==='ksCopyGame'?ksParentText(kcomp(),ksg()):parentText(ctx(),game());
+ navigator.share({text:t}).catch(err=>{if(err&&err.name!=='AbortError')location.href=waLink(t)})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&V.tmenu){V.tmenu=false;render()}});
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;if(el.dataset.why){toast(el.dataset.why,5000);return}const a=el.dataset.act,prev=V.arm;V.arm=null;
  try{if(ACT[a])ACT[a](el.dataset,prev);else if(prev)render()}catch(err){console.error(err);toast('Sorry, that did not work ('+(err&&err.message||err)+'). Please screenshot this for Claude.',8000);try{render()}catch(e2){}}});
@@ -1289,9 +1310,12 @@ const F={
 };
 const LIVE=['pno','pname','tmname','cname','opp','gcomment','kopp','ksopp','ksname','kseasname'];
 Object.assign(F,{bkload(el){const f=el.files&&el.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{let t=String(rd.result||'');const k=t.indexOf('{');if(k>0)t=t.slice(k);$('bk').value=t;V.arm=null;toast('Backup loaded. Tap Restore to use it.')};rd.readAsText(f)},pno(el){const p=curTeam().squad.find(x=>x.id===el.dataset.id);if(p){p.no=el.value.replace(/\D/g,'').slice(0,3);save()}},kseasname(el){const se=kseas(V.kseas);if(se){se.name=el.value;save()}},ksopp(el){const g=ksg();if(g){g.opp=el.value;save()}},ksdate(el){const g=ksg();if(g){g.date=el.value;save()}},ksname(el){const c=kcomp();if(c){c.name=el.value;save()}},kopp(el){const g=kgame();if(g){g.opp=el.value;save()}},kdate(el){const g=kgame();if(g){g.date=el.value;save()}},klen(el){const g=kgame();if(g){g.len=Math.max(5,Math.min(150,Math.round(+el.value)||50));save()}}});
+Object.assign(F,{kcustom(el){const g=kgame();const v=el.value.trim().replace(/\s+/g,'').replace(/[^0-9-]/g,'-');if(!v)return;
+ if(!formOK(v,g.fmt)){toast(`That formation needs 2 to 5 numbers adding up to ${g.fmt-1}, like ${FORMS[g.fmt][0]}`);return}
+ g.form=v;V.kcustom=g.id;save();render();toast('Custom formation '+v+' set')}});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(el&&LIVE.includes(el.dataset.f))F[el.dataset.f](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-f]');if(el&&!LIVE.includes(el.dataset.f)&&F[el.dataset.f])F[el.dataset.f](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-f=custom],input[data-f=cap]'))e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-f=custom],input[data-f=kcustom],input[data-f=cap]'))e.target.blur()});
 render();
 }
 
