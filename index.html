@@ -516,7 +516,7 @@ function settingsHTML(s,scope){const B=blockLens(s.len,partsOf(s)).length;const 
  <div><span class="lab">Formation (from the back: defence, midfield, attack)</span><div class="seg">${FORMS[s.fmt].filter((f,i)=>S.adv||i<4||f===s.form).map(f=>`<button class="${f===s.form&&!custom?'on':''}" data-act="form" data-v="${f}" data-scope="${scope}">${f}</button>`).join('')}<button class="${custom?'on':''}" data-act="custom" data-scope="${scope}">Custom</button></div>
  ${custom?`<label style="margin-top:8px;display:block"><small>Your own formation</small><input data-f="custom" data-scope="${scope}" value="${FORMS[s.fmt].includes(s.form)?'':esc(s.form)}" placeholder="e.g. ${s.fmt===5?'1-2-1':s.fmt===6?'2-1-1-1':s.fmt===7?'2-2-2':s.fmt===9?'3-2-2-1':'4-1-2-1-2'}" inputmode="numeric" style="max-width:220px"></label><p class="note">From the back, adding up to ${s.fmt-1}, like ${FORMS[s.fmt][0]}.</p>`:''}</div>
  <div><span class="lab">Game length in minutes</span><div class="row"><input type="number" inputmode="numeric" min="5" max="120" style="max-width:110px" data-f="len" data-scope="${scope}" value="${s.len}" aria-label="Game length in minutes">${seg('lenp',LENS[s.fmt].map(n=>[n,n+' min']),s.len,scope)}</div></div>
- <div><span class="lab">How many changes can you make?</span>${seg('roll',[[0,'Set number'],[1,'Unlimited (rolling subs)']],s.rolling?1:0,scope)}${s.rolling?`<p class="lab" style="margin-top:10px">Plan a change every</p>${seg('every',[[3,'3 min'],[5,'5 min'],[8,'8 min'],[10,'10 min']],s.every||5,scope)}<p class="note">Changes about every ${s.every||5} min: ${B} part${B>1?'s':''}.</p>`:`<div class="step" style="margin-top:8px"><button data-act="chg" data-v="-1" data-scope="${scope}" aria-label="Fewer changes">−</button><b>${s.changes}</b><button data-act="chg" data-v="1" data-scope="${scope}" aria-label="More changes">+</button></div><p class="note">Count half-time if you use it. The game is split into ${B} part${B>1?'s':''} of about ${Math.round(s.len/B)} min.</p>`}</div>
+ <div><span class="lab">How many changes can you make?</span>${seg('roll',[[0,'Set number'],[1,'Unlimited (rolling subs)']],s.rolling?1:0,scope)}${s.rolling?`<p class="lab" style="margin-top:10px">Plan a change every</p>${(()=>{const ev=s.every||5,ce=![3,5,8,10].includes(ev)||V.cEvery===scope;return`<div class="seg">${[3,5,8,10].map(n=>`<button class="${n===ev&&!ce?'on':''}" data-act="every" data-v="${n}" data-scope="${scope}" aria-pressed="${n===ev&&!ce}">${n} min</button>`).join('')}<button class="${ce?'on':''}" data-act="everyCustom" data-scope="${scope}">Custom</button></div>${ce?`<label style="margin-top:8px;display:block"><small>Every how many minutes?</small><input type="number" inputmode="numeric" min="1" max="${s.len}" data-f="everyc" data-scope="${scope}" value="${[3,5,8,10].includes(ev)?'':ev}" placeholder="e.g. 12" style="max-width:120px"></label>`:''}`})()}<p class="note">Changes about every ${s.every||5} min: ${B} part${B>1?'s':''}.</p>`:`<div class="step" style="margin-top:8px"><button data-act="chg" data-v="-1" data-scope="${scope}" aria-label="Fewer changes">−</button><b>${s.changes}</b><button data-act="chg" data-v="1" data-scope="${scope}" aria-label="More changes">+</button></div><p class="note">Count half-time if you use it. The game is split into ${B} part${B>1?'s':''} of about ${Math.round(s.len/B)} min.</p>`}</div>
  ${S.adv||s.swap?`<div><span class="lab">Most players you can swap at each change</span>${seg('swap',[[0,'No limit'],[1,'1'],[2,'2'],[3,'3'],[4,'4'],[5,'5']],s.swap,scope)}</div>`:''}
  </div><p><button class="linkbtn" data-act="adv">${S.adv?'Hide advanced options':'Show advanced options (more formations, swap limit, position plans, moving spots)'}</button></p>`}
 function squadHTML(tm){
@@ -1203,7 +1203,8 @@ const ACT={
  toggleSet(){V.openSet=!V.openSet},
  lenp(d){setOf(d.scope).len=+d.v;touched(d.scope)},
  roll(d){setOf(d.scope).rolling=d.v==='1';touched(d.scope)},
- every(d){setOf(d.scope).every=+d.v;touched(d.scope)},
+ every(d){setOf(d.scope).every=+d.v;V.cEvery=null;touched(d.scope)},
+ everyCustom(d){V.cEvery=d.scope;if(d.scope==='game')V.openSet=true;if(d.scope==='team')V.openTset=true;render();const el=document.querySelector(`[data-f=everyc][data-scope=${d.scope}]`);el&&el.focus()},
  chg(d){const s=setOf(d.scope);s.changes=clamp(s.changes+ +d.v,0,20);touched(d.scope)},
  swap(d){setOf(d.scope).swap=+d.v;touched(d.scope)},
  newGame(){const c=ctx(),g=newGame(c);c.games.push(g);save();go({p:'game',cid:c.id,gid:g.id,step:'set'})},
@@ -1305,9 +1306,10 @@ Object.assign(F,{bkload(el){const f=el.files&&el.files[0];if(!f)return;const rd=
 Object.assign(F,{kcustom(el){const g=kgame();const v=el.value.trim().replace(/\s+/g,'').replace(/[^0-9-]/g,'-');if(!v)return;
  if(!formOK(v,g.fmt)){toast(`That formation needs 2 to 5 numbers adding up to ${g.fmt-1}, like ${FORMS[g.fmt][0]}`);return}
  g.form=v;V.kcustom=g.id;save();render();toast('Custom formation '+v+' set')}});
+Object.assign(F,{everyc(el){const s=setOf(el.dataset.scope);const n=Math.round(+el.value);if(!n||n<1)return toast('Type a number of minutes, like 12');s.every=clamp(n,1,s.len);V.cEvery=el.dataset.scope;touched(el.dataset.scope);toast('A change about every '+s.every+' min')}});
 document.addEventListener('input',e=>{const el=e.target.closest('[data-f]');if(el&&LIVE.includes(el.dataset.f))F[el.dataset.f](el)});
 document.addEventListener('change',e=>{const el=e.target.closest('[data-f]');if(el&&!LIVE.includes(el.dataset.f)&&F[el.dataset.f])F[el.dataset.f](el)});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-f=custom],input[data-f=kcustom],input[data-f=cap]'))e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[data-f=custom],input[data-f=kcustom],input[data-f=everyc],input[data-f=cap]'))e.target.blur()});
 render();
 }
 
