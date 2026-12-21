@@ -368,7 +368,7 @@ function gkTurn(c,g,ids){if(c.single||!c.gkTurn)return null;const ss=seasonStats
  c.games.filter(x=>x.played&&x.blocks&&x.id!==g.id).forEach(x=>{const st=gameStats(c,x);cand.forEach(id=>{if(st[id]&&st[id].GK>0)gkg[id]++})});
  const min=Math.min(...cand.map(id=>gkg[id]));const pool=cand.filter(id=>gkg[id]===min);return{id:pool[Math.floor(Math.random()*pool.length)],times:min}}
 function makePlan(c,g,from){
- from=from||0;if(!g.set)g.set=clone(c.set);if(!from||!g.pset)g.pset=clone(g.set);const set=g.pset;
+ from=from||0;if(g.manual&&from&&g.blocks){manualFrom(c,g,from);return}const oldB=!from&&g.manual&&g.blocks?g.blocks.map(b=>b.on.slice()):null;if(!g.set)g.set=clone(c.set);if(!from||!g.pset)g.pset=clone(g.set);const set=g.pset;
  const sl=slots(set),N=sl.length,lens=from?g.blocks.map(b=>b.len):blockLens(set.len,partsOf(set));
  const ids=g.avail.filter(id=>player(c,id));
  const out=g.out||{},late=g.late||{};
@@ -407,7 +407,13 @@ function makePlan(c,g,from){
   blocks.push({len,on:arr});prev=arr});
  g.blocks=blocks;g.stale=false;
  if(!from&&g.startOn&&g.start){const ln=startLineup(c,g,sl);if(ln){const auto=blocks[0].on;const fill=auto.filter(id=>id&&!ln.includes(id));
-  g.blocks[0].on=ln.map(id=>id||fill.shift()||null);if(g.blocks.length>1)makePlan(c,g,1)}}}
+  g.blocks[0].on=ln.map(id=>id||fill.shift()||null);if(g.blocks.length>1&&!g.manual)makePlan(c,g,1)}}
+ if(!from&&g.manual)manualAll(c,g,oldB)}
+function manualOK(c,g,id,bi){const out=g.out||{},late=g.late||{};return id&&player(c,id)&&g.avail.includes(id)&&!(out[id]!==undefined&&bi>=out[id])&&!(late[id]!==undefined&&bi<late[id])}
+function manualAll(c,g,oldB){const B=g.blocks,N=B[0].on.length;const same=oldB&&oldB.length===B.length&&oldB.every(o=>o.length===N);
+ const first=B[0].on.slice();
+ B.forEach((b,bi)=>{const src=same?(bi===0&&g.startOn?first:oldB[bi]):first;b.on=src.map(id=>manualOK(c,g,id,bi)?id:null)})}
+function manualFrom(c,g,from){g.blocks.forEach((b,bi)=>{if(bi<from)return;b.on=b.on.map(id=>manualOK(c,g,id,bi)?id:null)})}
 function startLineup(c,g,sl){const st=g.start;if(!Array.isArray(st)||st.length!==sl.length)return null;const out=g.out||{},late=g.late||{};
  const ok=id=>id&&player(c,id)&&g.avail.includes(id)&&!(out[id]!==undefined&&out[id]<=0)&&!(late[id]>0);
  const ln=st.map(id=>ok(id)?id:null);return ln.some(Boolean)?ln:null}
@@ -515,7 +521,7 @@ function pitchBlock(c,g,bi){const sl=slots(gs(g)),b=g.blocks[bi];const bench=g.a
  return`<div class="pitch">${LINES}${sl.map((s,i)=>b.on[i]?tok(b.on[i],s,`left:${s.px}%;top:${s.py}%;width:${s.w}%`):`<button class="tok${V.slot===i?' sel':''}" data-act="slot" data-i="${i}" style="left:${s.px}%;top:${s.py}%"><span class="dot" style="background:rgba(255,255,255,.25)">–</span><span class="nm s">Empty</span></button>`).join('')}</div>
  ${S.adv?nudgeBar(g):''}
  <div class="bench" aria-label="Bench">${bench.length?bench.map(id=>tok(id,null,'')).join(''):'<span class="note">Nobody on the bench</span>'}</div>
- <p class="note" style="text-align:center">Tap a player, then tap another player to swap them.</p>${midHTML(c,g,bi)}`}
+ <p class="note" style="text-align:center">${game()&&game().manual?'Make a sub: tap the player coming off, then the player coming on. It carries on to the end of the game.':'Tap a player, then tap another player to swap them.'}</p>${midHTML(c,g,bi)}`}
 function changeHTML(c,g,bi){const lim=gs(g).swap;
  if(bi===0)return`<div class="chg"><span class="t">Kick-off.</span> ${g.blocks[0].on.filter(Boolean).length} start, ${g.avail.length-g.blocks[0].on.filter(Boolean).length} on the bench.</div>`;
  const ch=changesAt(g,bi);const nm=id=>esc(pname(c,id));
@@ -536,7 +542,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
   const free=live.filter(id=>!capOf(g,id)),capped=live.filter(id=>capOf(g,id));const tots=(free.length?free:live).map(id=>st[id].tot);const lo=Math.min(...tots),hi=Math.max(...tots);
   const rows=live.map(id=>({id,s:st[id]})).sort((a,b)=>b.s.tot-a.s.tot);
   plan=`${g.stale?`<div class="banner"><b>This game is marked as played, so its plan wasn't changed.</b> Make a new plan if you want to.<button class="btn go small" data-act="plan">Make new plan</button></div>`:''}
-  <p class="headline" style="scroll-margin-top:80px">${capped.length&&free.length?'Everyone else plays ':'Everyone plays '}${lo===hi?`${lo} minutes.`:`${lo} to ${hi} minutes.`}</p>
+  <p class="headline" style="scroll-margin-top:80px">${g.manual?'Your plan: players get ':capped.length&&free.length?'Everyone else plays ':'Everyone plays '}${lo===hi?`${lo} minutes.`:`${lo} to ${hi} minutes.`}</p>
   <p class="note">${capped.length?`Limited: ${capped.map(id=>`${esc(pname(c,id))} ${st[id].tot} of ${capOf(g,id)} min`).join(', ')}. `:''}${!capped.length?`Fair share is ${Math.round(fm[live[0]]||0)} min each with ${live.length} players.`:''}${lo!==hi?` It can't be exact because the game splits into ${g.blocks.length} parts${c.single?'':', so the extra time goes to players behind on season minutes'}.`:''}</p>
   <div class="clock${V.alert?' alert':''}"><b id="clk">00:00</b><span class="info" id="clkInfo"></span><button class="btn go" data-act="clock">${g.clock&&g.clock.run?'Pause':'Start match clock'}</button><button class="btn ${V.arm==='clock'?'warn':''}" data-act="clockReset">${V.arm==='clock'?'Tap again':'Reset'}</button><button class="btn" data-act="sound" aria-pressed="${!!S.sound}">${S.sound?'Sound on':'Sound off'}</button></div>${g.gk&&!c.single&&c.gkTurn?`<p class="note"><b>Goalkeeper turn:</b> ${esc(pname(c,g.gk.id))} goes in goal for the first part (in goal ${g.gk.times} time${g.gk.times===1?'':'s'} before this season).</p>`:''}
   ${offPanel(c,g)}<div class="tabs seg">${[['all','Whole game'],...g.blocks.map((b,i)=>[i,`${startMin(g,i)}–${startMin(g,i)+b.len}'`])].map(([k,l])=>`<button class="${String(tab)===String(k)?'on':''}" data-act="view" data-t="${k}">${l}</button>`).join('')}</div>
@@ -555,7 +561,7 @@ function gameView(){const c=ctx(),g=game();if(!c||!g)return ctxView();if(V.step=
  <p class="note">${g.avail.length} playing, ${N} on the pitch at once.${g.avail.length<N?' <b class="off-c">Not enough players to fill every position, so a midfield spot stays empty.</b>':''} Minutes go in whole parts of the game, so a limit that falls mid-part is rounded down.</p>
  <div class="setsum"><div><span class="lab">Match settings for this game</span><b>${esc(setSum(g.set))}</b></div><button class="btn small" data-act="toStep">Change</button></div>
  ${lineupCard(c,g)}
- <p style="margin-top:14px"><button class="btn go big${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?'Shuffle a new plan':'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
+ <p style="margin-top:14px"><button class="btn go big${g.avail.length?'':' dim'}" data-act="plan" ${g.avail.length?'':'data-why="Nobody is marked as playing. Tap the players who are here today so they turn green, then tap this again."'}>${g.blocks?(g.manual?'Start again from my line-up':'Shuffle a new plan'):'Make my plan'}</button></p>${g.blocks?'<p class="note">The plan updates by itself when you change who is playing, a minute limit or the settings.</p>':''}</div>
  ${plan}
  ${c.single?'':`<p style="margin-top:30px"><button class="btn ${V.arm==='game'?'warn':''}" data-act="delGame">${V.arm==='game'?'Tap again to delete this game':'Delete this game'}</button></p>`}</section>`}
 
@@ -640,7 +646,9 @@ function lineupCard(c,g){const sl=slots(g.set),N=sl.length;const on=!!g.startOn;
   <div class="pitch" style="max-width:360px;margin-top:8px">${LINES}${sl.map((s,i)=>{const id=st[i];return`<button class="tok${pk===i?' sel':''}" data-act="pickSlot" data-i="${i}" style="left:${s.px}%;top:${s.py}%;width:${s.w}%" aria-label="${kname(s.k)}${id?', '+esc(pname(c,id)):', empty'}"><span class="dot ${s.pos}">${id?esc(initials(pname(c,id))):CODE[s.k]}</span><span class="nm${id?'':' s'}">${id?esc(pname(c,id)):'Tap to pick'}</span></button>`}).join('')}</div>
   ${pk!==undefined&&pk!==null&&sl[pk]?`<div class="pickbox"><p class="lab">Who starts at ${esc(kname(sl[pk].k))}?</p><div class="avail">${live.map(id=>{const p=player(c,id);const at=st.indexOf(id);const fav=prefsOf(p).slice(0,3).map(posLabel).join(', ');return`<button class="${at===pk?'':'off potm'}" data-act="pickWho" data-id="${id}">${esc(pname(c,id))}<small class="pk"> ${at>=0&&at!==pk?'· at '+CODE[sl[at].k]:'· '+esc(fav)}</small></button>`}).join('')}${st[pk]?`<button class="off" data-act="pickWho" data-id="">Leave empty</button>`:''}</div></div>`:''}
   <div class="row" style="margin-top:10px"><span class="note">${n} of ${N} picked.</span>${n?`<button class="btn small" data-act="pickClear">Clear line-up</button>`:''}</div>`}
- return`<div class="card lineup"><h3>Starting line-up</h3>${seg('startOn',[[0,'Let the app pick'],[1,'I\'ll pick my starters']],on?1:0,'x')}${body}</div>`}
+ return`<div class="card lineup"><h3>Starting line-up</h3>${seg('startOn',[[0,'Let the app pick'],[1,'I\'ll pick my starters']],on?1:0,'x')}${body}
+ <h3 style="margin-top:16px">Substitutions</h3>${seg('manualOn',[[0,'The app plans them (fair minutes)'],[1,'I\'ll make them myself']],g.manual?1:0,'x')}
+ <p class="note">${g.manual?'No automatic changes. On the plan, open a part of the game, tap the player coming off, then the player coming on. The change carries on to the end of the game. Everyone\'s minutes are still counted, and you can send them to Keep My Minutes afterwards.':'The app swaps players at each change so everyone gets fair minutes.'}</p></div>`}
 const posLabel=v=>v==='GK'?'GK':CODE[v]||v;
 const prefsOf=p=>{const u=[...new Set(p.p.filter(Boolean))];return u.length?u:['GK','DEF-L','DEF-C','DEF-R','MID-L','MID-C','MID-R','FWD-L','FWD-C','FWD-R']};
 function planEditor(g,p){const raw=(g.plans||{})[p.id]||[];const opts=prefsOf(p);const len=g.set.len;const pl=planOf(g,p.id);const tot=planTotal(pl);
@@ -1066,9 +1074,9 @@ const ACT={
    if(JSON.stringify(g.set)!==JSON.stringify(c.set)||avail.join()!==g.avail.join()){g.set=clone(c.set);g.avail=avail;refresh(g,true)}}
   g.known=sq(c).map(p=>p.id);save();go({p:'game',cid:'quick',gid:g.id})},
  avail(d){const g=game();g.avail=g.avail.includes(d.id)?g.avail.filter(x=>x!==d.id):[...g.avail,d.id];refresh(g);save();render()},
- plan(){const c=ctx(),g=game();g.out={};g.late={};if(g.finished){g.finished=null;g.potm=null;g.akey=uid();g.emailed=null}makePlan(c,g);g.clock={run:false,acc:0,t0:0};V.tab='all';V.sel=null;V.slot=null;V.live=undefined;save();render();toast('Plan ready');const h=document.querySelector('.headline');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},
+ plan(){const c=ctx(),g=game();g.out={};g.late={};if(g.manual)g.blocks=null;if(g.finished){g.finished=null;g.potm=null;g.akey=uid();g.emailed=null}makePlan(c,g);g.clock={run:false,acc:0,t0:0};V.tab='all';V.sel=null;V.slot=null;V.live=undefined;save();render();toast('Plan ready');const h=document.querySelector('.headline');if(h)h.scrollIntoView({behavior:'smooth',block:'start'})},
  view(d){V.tab=d.t==='all'?'all':+d.t;V.sel=null;V.slot=null;render()},
- slot(d){V.slot=V.slot===+d.i?null:+d.i;render()},
+ slot(d){const g=game();if(g&&g.manual&&V.sel&&typeof V.tab==='number'&&g.blocks[V.tab]&&!g.blocks[V.tab].on[+d.i]&&!g.blocks[V.tab].on.includes(V.sel)){const i=+d.i;for(let k=V.tab;k<g.blocks.length;k++){const o=g.blocks[k].on;if(!o[i]&&!o.includes(V.sel))o[i]=V.sel}V.sel=null;save();render();return toast('Player added from here to the end.')}V.slot=V.slot===+d.i?null:+d.i;render()},
  slotDone(){V.slot=null;V.sel=null;render()},
  nudge(d){const g=game(),set=gs(g),k=nudgeKey(set);const n=S.nudges[k]=S.nudges[k]||{};const cur=n[V.slot]||{x:0,y:0};
   const st={L:[-4,0],R:[4,0],U:[0,-4],D:[0,4]}[d.d];n[V.slot]={x:clamp(cur.x+st[0],-30,30),y:clamp(cur.y+st[1],-20,20)};save();render()},
@@ -1078,6 +1086,8 @@ const ACT={
   if(V.sel===d.id){V.sel=null;V.slot=null;return render()}
   const i=b.on.indexOf(V.sel),j=b.on.indexOf(d.id);
   if(i<0&&j<0){V.sel=d.id;V.slot=null;return render()}
+  if(g.manual){const a=V.sel,z=d.id;for(let k=V.tab;k<g.blocks.length;k++){const o=g.blocks[k].on,x=o.indexOf(a),y=o.indexOf(z);if(x>=0&&y>=0)[o[x],o[y]]=[o[y],o[x]];else if(x>=0)o[x]=z;else if(y>=0)o[y]=a}
+   V.sel=null;V.slot=null;save();render();return toast(i>=0&&j>=0?'Positions swapped from here to the end.':`Sub made from ${startMin(g,V.tab)} min. It stays until you change it.`)}
   if(i>=0&&j>=0)[b.on[i],b.on[j]]=[b.on[j],b.on[i]];else if(i>=0)b.on[i]=d.id;else b.on[j]=V.sel;
   if(V.tab===0&&g.blocks.length>1&&!g.played&&!(g.clock&&(g.clock.run||g.clock.acc))){g.startOn=true;g.start=b.on.slice();makePlan(ctx(),g,1);toast('Starting line-up saved. Changes re-planned for fair minutes.')}
   V.sel=null;V.slot=null;save();render()},
@@ -1099,6 +1109,7 @@ const ACT={
  effort(d){const g=game();g.notes=g.notes||{};const n=g.notes[d.id]=Object.assign({g:0,a:0,e:0},g.notes[d.id]);n.e=n.e===+d.v?0:+d.v;V.openNotes=true;save();render()},
  copyParents(){copyText(parentText(ctx(),game()),'Copied. Paste it into WhatsApp.')},
  copyAsk(){copyText(askText(ctx(),game()),'Copied. Paste it into your parents group.')},
+ manualOn(d){const g=game();g.manual=d.v==='1';if(g.manual)g.startOn=true;V.pickSlot=null;if(g.blocks){if(g.manual)g.blocks=null;makePlan(ctx(),g);V.tab='all'}save();render()},
  startOn(d){const g=game();g.startOn=d.v==='1';V.pickSlot=null;refresh(g,true);save();render()},
  pickSlot(d){V.pickSlot=V.pickSlot===+d.i?null:+d.i;render()},
  pickWho(d){const g=game(),i=V.pickSlot;if(i===null||i===undefined)return;const id=d.id||null;
