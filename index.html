@@ -602,6 +602,21 @@ async function sendReport(manual){const c=ctx(),g=game();if(!c||!g||!g.blocks)re
  catch(err){V.mail={g:g.id,state:'fallback',why:'The app couldn\'t send it from your Gmail just now.'}}
  render()}
 const mailtoOf=(to,r,n)=>`mailto:${encodeURIComponent(to||'')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text.slice(0,n))}`;
+/* ---------- Fair Play game -> Keep My Minutes ---------- */
+function fpToKmm(c,g){if(!g||!g.blocks||!g.blocks.length)return null;const set=gs(g),N=slots(set).length;
+ let sid=null;
+ if(!c.single){let se=KM().seasons.find(x=>x.fpId===c.id);if(!se){se={id:uid(),name:c.name||'Season',teamId:c.teamId,created:Date.now(),fpId:c.id};KM().seasons.push(se)}sid=se.id}
+ const cur=g.blocks[0].on.slice(0,N);while(cur.length<N)cur.push(null);const start=cur.slice();const log=[];
+ let t=0;g.blocks.forEach((b,bi)=>{if(bi>0){const ms=t*60000,tgt=b.on.slice(0,N);while(tgt.length<N)tgt.push(null);
+  for(let i=0;i<N;i++){if(cur[i]===tgt[i]||!tgt[i])continue;const j=cur.indexOf(tgt[i]);if(j>=0){log.push({type:'swap',t:ms,i,j});[cur[i],cur[j]]=[cur[j],cur[i]]}}
+  for(let i=0;i<N;i++){if(cur[i]===tgt[i])continue;log.push({type:'sub',t:ms,i,off:cur[i]||null,on:tgt[i]||null});cur[i]=tgt[i]}}
+  t+=b.len});
+ const end=t*60000;
+ let k=g.kmmId&&KM().games.find(x=>x.id===g.kmmId);
+ if(!k){k={id:uid(),created:Date.now()};KM().games.push(k);g.kmmId=k.id}
+ Object.assign(k,{teamId:c.teamId,date:g.date||today(),opp:g.opp||'',fmt:set.fmt,form:set.form,len:set.len,avail:g.avail.filter(id=>player(c,id)),start,on:null,log,
+  clock:{run:false,acc:end,t0:0},half:2,status:'done',endMs:end,emailed:k.emailed||null,seasonId:sid,fromFp:g.id});
+ return k}
 function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
  let st='';
  if(m&&m.state==='sending')st='<p class="note">Sending the report…</p>';
@@ -609,7 +624,9 @@ function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
  else if(m&&m.state==='fallback'){const r=reportFor(c,g);st=`<div class="banner" style="display:block"><b>${esc(m.why)}</b> You can still send it yourself: <a href="mailto:${encodeURIComponent(e.to||'')}?subject=${encodeURIComponent(r.subject)}&body=${encodeURIComponent(r.text.slice(0,1800))}">open it in your email app</a>${e.to?' (to '+esc(e.to)+')':''}, or copy it and paste it into an email.<p><button class="btn small" data-act="copyReport">Copy the report</button></p></div>`}
  else if(g.emailed)st=`<p class="note">Report emailed${e.to?' to '+esc(e.to):''} at ${new Date(g.emailed).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}.</p>`;
  return`<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The report goes to ${esc(e.to)} when you tap Game finished${c.single?'':', and the minutes count towards the season'}.`:`Tap Game finished${c.single?'':' to count the minutes towards the season'}. Turn on the report email below to get the details by email.`}</p></div>
- <button class="btn green" data-act="finish">${(c.single?g.finished:g.played)?'Finished ✓':'Game finished'}</button><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}</div>${emailCard('game')}`}
+ <button class="btn green" data-act="finish">${(c.single?g.finished:g.played)?'Finished ✓':'Game finished'}</button><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}
+ <div class="row" style="margin-top:10px"><button class="btn" data-act="toKmm">${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'⏱ Update in Keep My Minutes':'⏱ Send to Keep My Minutes'}</button>${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'<button class="linkbtn" data-act="openKmm">Open it</button>':''}</div>
+ <p class="note">Puts every player's minutes, positions and subs from this game into Keep My Minutes${c.single?'':`, in a matching season called ${esc(c.name)}`}.</p></div>${emailCard('game')}`}
 
 /* ---------- per-player position plans ---------- */
 const planOf=(g,id)=>((g.plans||{})[id]||[]).filter(x=>x&&x.m>0&&x.v);
@@ -1071,7 +1088,9 @@ const ACT={
  planWhole(d){const g=game(),p=player(ctx(),d.id);g.plans=g.plans||{};g.plans[d.id]=[{m:g.set.len,v:prefsOf(p)[0]}];refresh(g);save();render()},
  planClear(d){const g=game();if(g.plans)delete g.plans[d.id];refresh(g);save();render()},
  emailOn(d){S.email.on=d.v==='1';save();render()},
- finish(){const c=ctx(),g=game();g.finished=Date.now();if(!c.single){g.played=true;g.stale=false}recordMatch(c,g);save();sendReport(true);toast(c.single?'Game saved':'Game saved and added to the season')},
+ toKmm(){const c=ctx(),g=game();const k=fpToKmm(c,g);if(!k)return toast('Make the plan first.');save();render();toast('Game time added to Keep My Minutes')},
+ openKmm(){const g=game();go({p:'kmmGame',kid:g.kmmId})},
+ finish(){const c=ctx(),g=game();g.finished=Date.now();if(g.kmmId&&KM().games.some(x=>x.id===g.kmmId))fpToKmm(c,g);if(!c.single){g.played=true;g.stale=false}recordMatch(c,g);save();sendReport(true);toast(c.single?'Game saved':'Game saved and added to the season')},
  adv(){S.adv=!S.adv;save();render()},
  look(d){S.look=d.v==='classic'?'classic':'pro';save();render();toast(S.look==='classic'?'Classic look on':'New look on')},
  gkTurn(d){const c=ctx();c.gkTurn=d.v==='1';save();render()},
