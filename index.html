@@ -484,7 +484,7 @@ function fpView(){
  <section><div class="card"><h3>Player of the match</h3><p class="note">Pick a player of the match after each game and keep count of who has won it, so everyone gets their turn.</p>${seg('potmOn',[[1,'Yes'],[0,'No']],S.potm?1:0,'x')}</div></section>`}
 function squadView(){const tm=curTeam();if(!tm)return home();
  return`<section class="band"><label><small>Team name</small><input data-f="tmname" value="${esc(tm.name)}" placeholder="e.g. Under 9s Blue" style="max-width:420px;font-size:20px"></label>
- <h2 style="margin:22px 0 6px">Players</h2>${squadHTML(tm)}${S.potm?awardsHTML(tm):''}
+ <h2 style="margin:22px 0 6px">Players</h2>${squadHTML(tm)}${S.potm?awardsHTML(tm):''}${kTeamCard(tm)}
  <div class="row" style="margin-top:26px"><button class="btn green big" data-act="back">Done</button><button class="btn ${V.arm==='team'?'warn':''}" data-act="delTeam">${V.arm==='team'?'Tap again to delete this team':'Delete team'}</button></div></section>`}
 function pickView(){
  return`<section class="band"><h1>New season</h1><p>Which team is this season for?</p>
@@ -611,7 +611,7 @@ const mailtoOf=(to,r,n)=>`mailto:${encodeURIComponent(to||'')}?subject=${encodeU
 /* ---------- Fair Play game -> Keep My Minutes ---------- */
 function fpToKmm(c,g){if(!g||!g.blocks||!g.blocks.length)return null;const set=gs(g),N=slots(set).length;
  let sid=null;
- if(!c.single){let se=KM().seasons.find(x=>x.fpId===c.id);if(!se){se={id:uid(),name:c.name||'Season',teamId:c.teamId,created:Date.now(),fpId:c.id};KM().seasons.push(se)}sid=se.id}
+ if(!c.single){let se=KM().seasons.find(x=>x.fpId===c.id&&x.teamId===c.teamId);if(!se){const tn=(teamOf(c)||{}).name;se={id:uid(),name:(c.name||'Season')+(tn?' - '+tn:''),teamId:c.teamId,created:Date.now(),fpId:c.id};KM().seasons.push(se)}sid=se.id}
  const cur=g.blocks[0].on.slice(0,N);while(cur.length<N)cur.push(null);const start=cur.slice();const log=[];
  let t=0;g.blocks.forEach((b,bi)=>{if(bi>0){const ms=t*60000,tgt=b.on.slice(0,N);while(tgt.length<N)tgt.push(null);
   for(let i=0;i<N;i++){if(cur[i]===tgt[i]||!tgt[i])continue;const j=cur.indexOf(tgt[i]);if(j>=0){log.push({type:'swap',t:ms,i,j});[cur[i],cur[j]]=[cur[j],cur[i]]}}
@@ -632,7 +632,7 @@ function mailHTML(c,g){const e=S.email,m=V.mail&&V.mail.g===g.id?V.mail:null;
  return`<div class="card"><div class="row"><div style="flex:1 1 220px"><h3>Game finished?</h3><p class="note">${e.on&&emailOK(e.to)?`The report goes to ${esc(e.to)} when you tap Game finished${c.single?'':', and the minutes count towards the season'}.`:`Tap Game finished${c.single?'':' to count the minutes towards the season'}. Turn on the report email below to get the details by email.`}</p></div>
  <button class="btn green" data-act="finish">${(c.single?g.finished:g.played)?'Finished ✓':'Game finished'}</button><button class="btn" data-act="sendNow">${g.emailed?'Email it again':'Email the report now'}</button></div>${st}
  <div class="row" style="margin-top:10px"><button class="btn" data-act="toKmm">${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'⏱ Update in Keep My Minutes':'⏱ Send to Keep My Minutes'}</button>${g.kmmId&&KM().games.some(x=>x.id===g.kmmId)?'<button class="linkbtn" data-act="openKmm">Open it</button>':''}</div>
- <p class="note">Puts every player's minutes, positions and subs from this game into Keep My Minutes${c.single?'':`, in a matching season called ${esc(c.name)}`}.</p></div>${emailCard('game')}`}
+ <p class="note">Puts every player's minutes, positions and subs from this game into Keep My Minutes, under <b>${esc((teamOf(c)||{}).name||'this team')}</b>${c.single?'':`, in a matching season`}.</p></div>${emailCard('game')}`}
 
 /* ---------- per-player position plans ---------- */
 const planOf=(g,id)=>((g.plans||{})[id]||[]).filter(x=>x&&x.m>0&&x.v);
@@ -727,7 +727,7 @@ const kgame=()=>KM().games.find(g=>g.id===V.kid);
 const kset=g=>({fmt:g.fmt,form:g.form});
 const kel=g=>{const c=g.clock||{};return(c.acc||0)+(c.run?Date.now()-c.t0:0)};
 const mm=ms=>Math.floor(ms/60000);
-function knew(sid){const se=sid&&kseas(sid);const prev=KM().games.filter(x=>(x.seasonId||null)===(sid||null));const last=prev[prev.length-1]||KM().games[KM().games.length-1];const tm=(se&&S.teams.find(t=>t.id===se.teamId))||(last&&S.teams.find(t=>t.id===last.teamId))||S.teams[0];
+function knew(sid){const se=sid&&kseas(sid);const fT=!sid&&V.kteam&&S.teams.find(t=>t.id===V.kteam);const prev=KM().games.filter(x=>(x.seasonId||null)===(sid||null));const last=prev[prev.length-1]||KM().games[KM().games.length-1];const tm=(se&&S.teams.find(t=>t.id===se.teamId))||fT||(last&&S.teams.find(t=>t.id===last.teamId))||S.teams[0];
  const g={id:uid(),teamId:tm?tm.id:null,date:today(),opp:'',fmt:last?last.fmt:7,form:last?last.form:FORMS[7][0],len:last?last.len:50,
   avail:tm?tm.squad.map(p=>p.id):[],start:null,on:null,log:[],clock:{run:false,acc:0,t0:0},half:1,status:'setup',emailed:null,created:Date.now(),seasonId:sid||null};
  return g}
@@ -750,11 +750,17 @@ function kTotTable(sid){const se=kseas(sid);const tm=se&&S.teams.find(t=>t.id===
  const rows=tm.squad.map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms);
  return`<p class="note">From ${n} finished match${n===1?'':'es'}.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Games</th><th class="n">Starts</th><th class="n">Average</th></tr></thead><tbody>${rows.map(({p,t})=>`<tr><td><b>${esc(p.name||'No name')}</b></td><td class="n">${mm(t.ms)}</td><td class="n">${t.games}</td><td class="n">${t.starts}</td><td class="n">${t.games?Math.round(t.ms/60000/t.games):0}</td></tr>`).join('')}</tbody></table></div>`}
 const kItem=g=>{const tm=S.teams.find(t=>t.id===g.teamId);return`<button class="item" data-act="kOpen" data-id="${g.id}"><b>${esc(tm?tm.name:'No team')}${g.opp?' vs '+esc(g.opp):''}</b><span class="mute">${esc(g.date||'')}</span><span class="chip${g.status==='done'?' done':''}">${g.status==='done'?'Full time':g.status==='live'?'In play':'Setting up'}</span></button>`};
-function kmmHome(){const singles=KM().games.filter(g=>!g.seasonId).sort((a,b)=>b.created-a.created);const seas=[...KM().seasons].sort((a,b)=>b.created-a.created);const need=S.teams.length?'':'data-why="Add a team with players on the home screen first."';
+function kTeamTot(teamId){const tot={};const done=KM().games.filter(g=>g.teamId===teamId&&g.status==='done');
+ done.forEach(g=>{const st=kstats(g,g.endMs||kel(g));Object.entries(st).forEach(([id,s])=>{const t=tot[id]=tot[id]||{ms:0,games:0,starts:0};if(s.ms>0||s.started){t.games++;t.ms+=s.ms}if(s.started)t.starts++})});return{tot,n:done.length}}
+function kTeamCard(tm){if(!S.kmm||!S.kmm.games)return'';const {tot,n}=kTeamTot(tm.id);if(!n)return'';
+ const rows=tm.squad.map(p=>({p,t:tot[p.id]||{ms:0,games:0,starts:0}})).sort((a,b)=>b.t.ms-a.t.ms);
+ return`<div class="card"><h3>Keep My Minutes for ${esc(tm.name||'this team')}</h3><p class="note">All ${n} finished match${n===1?'':'es'} for this team, single games and seasons together.</p><div class="scroll"><table><thead><tr><th>Player</th><th class="n">Minutes</th><th class="n">Games</th><th class="n">Starts</th><th class="n">Average</th></tr></thead><tbody>${rows.map(({p,t})=>`<tr><td><b>${esc(p.name||'No name')}</b></td><td class="n">${mm(t.ms)}</td><td class="n">${t.games}</td><td class="n">${t.starts}</td><td class="n">${t.games?Math.round(t.ms/60000/t.games):0}</td></tr>`).join('')}</tbody></table></div></div>`}
+function kmmHome(){const ft=V.kteam&&S.teams.find(t=>t.id===V.kteam)?V.kteam:null;const singles=KM().games.filter(g=>!g.seasonId&&(!ft||g.teamId===ft)).sort((a,b)=>b.created-a.created);const seas=KM().seasons.filter(x=>!ft||x.teamId===ft).sort((a,b)=>b.created-a.created);const need=S.teams.length?'':'data-why="Add a team with players on the home screen first."';
  return`<section class="band"><h1>Keep My Minutes</h1><p class="mute">Pick your own team and make your own subs. The app keeps count of every player's minutes and can email them to you.</p>
+ ${S.teams.length>1?`<p class="lab" style="margin-top:12px">Show team</p><div class="seg"><button class="${ft?'':'on'}" data-act="kTeamFilter" data-id="">All teams</button>${S.teams.map(t=>`<button class="${ft===t.id?'on':''}" data-act="kTeamFilter" data-id="${t.id}">${esc(t.name||'Unnamed team')}</button>`).join('')}</div>`:''}
  <div class="choices" style="margin-top:14px"><button class="choice c1" data-act="kNew" ${need}><h2>Single game</h2><p>Record the minutes for one match.</p><span>Start</span></button><button class="choice c2" data-act="kSeasonNew" ${need}><h2>Season</h2><p>Add up every player's minutes, games and starts across the season.</p><span>New season</span></button></div>
  ${seas.length?`<h2 style="margin-top:22px">Seasons</h2><div class="list" style="margin-top:10px">${seas.map(se=>{const tm=S.teams.find(t=>t.id===se.teamId);const n=KM().games.filter(g=>g.seasonId===se.id).length;return`<button class="item" data-act="kSeasonOpen" data-id="${se.id}"><b>${esc(se.name)}</b><span class="mute">${esc(tm?tm.name:'No team')}</span><span class="chip">${n} match${n===1?'':'es'}</span></button>`}).join('')}</div>`:''}
- ${singles.length?`<h2 style="margin-top:22px">Single games</h2><div class="list" style="margin-top:10px">${singles.map(kItem).join('')}</div>`:''}</section>`}
+ ${singles.length?`<h2 style="margin-top:22px">Single games</h2><div class="list" style="margin-top:10px">${singles.map(kItem).join('')}</div>`:''}${ft?kTeamCard(S.teams.find(t=>t.id===ft)):''}</section>`}
 function kmmSeason(){const se=kseas(V.kseas);if(!se)return kmmHome();const gs=KM().games.filter(g=>g.seasonId===se.id).sort((a,b)=>b.created-a.created);
  return`<section class="band"><label><small>Season name</small><input data-f="kseasname" value="${esc(se.name)}" style="max-width:420px;font-size:20px"></label>
  <div class="card"><span class="lab">Team</span><div class="seg">${S.teams.map(t=>`<button class="${se.teamId===t.id?'on':''}" data-act="kSeasonTeam" data-id="${t.id}">${esc(t.name||'Unnamed team')}</button>`).join('')}</div></div>
@@ -838,6 +844,7 @@ const KACT={
  kNew(){const g=knew(null);KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
  kOpen(d){go({p:'kmmGame',kid:d.id})},
  kSeasonNew(){const tm=S.teams[0];const se={id:uid(),name:'Season '+seasonName(),teamId:tm?tm.id:null,created:Date.now()};KM().seasons.push(se);save();go({p:'kmmSeason',kseas:se.id})},
+ kTeamFilter(d){V.kteam=d.id||null;render()},
  kSeasonOpen(d){go({p:'kmmSeason',kseas:d.id})},
  kSeasonTeam(d){const se=kseas(V.kseas);se.teamId=d.id;save();render()},
  kNewIn(){const g=knew(V.kseas);KM().games.push(g);save();go({p:'kmmGame',kid:g.id})},
@@ -1098,7 +1105,7 @@ const ACT={
  planWhole(d){const g=game(),p=player(ctx(),d.id);g.plans=g.plans||{};g.plans[d.id]=[{m:g.set.len,v:prefsOf(p)[0]}];refresh(g);save();render()},
  planClear(d){const g=game();if(g.plans)delete g.plans[d.id];refresh(g);save();render()},
  emailOn(d){S.email.on=d.v==='1';save();render()},
- toKmm(){const c=ctx(),g=game();const k=fpToKmm(c,g);if(!k)return toast('Make the plan first.');save();render();toast('Game time added to Keep My Minutes')},
+ toKmm(){const c=ctx(),g=game();const k=fpToKmm(c,g);if(!k)return toast('Make the plan first.');save();render();toast('Game time added to Keep My Minutes for '+((teamOf(c)||{}).name||'this team'))},
  openKmm(){const g=game();go({p:'kmmGame',kid:g.kmmId})},
  finish(){const c=ctx(),g=game();g.finished=Date.now();if(g.kmmId&&KM().games.some(x=>x.id===g.kmmId))fpToKmm(c,g);if(!c.single){g.played=true;g.stale=false}recordMatch(c,g);save();sendReport(true);toast(c.single?'Game saved':'Game saved and added to the season')},
  adv(){S.adv=!S.adv;save();render()},
