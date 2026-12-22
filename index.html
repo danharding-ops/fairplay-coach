@@ -306,8 +306,9 @@ details.tip div{padding:4px 0 2px 2px;line-height:1.45}
 :root[data-look=pro] .stat b{font-family:"Barlow Condensed",sans-serif;font-size:30px}
 .stat span{font-size:13px;color:var(--mute);font-weight:700}
 .shirt input{text-align:center;padding:8px 4px}
-.logo{white-space:nowrap}
-.tbadge{all:unset;cursor:pointer;margin-inline-start:auto;display:inline-flex;align-items:center;gap:6px;max-width:42vw;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 15px/1.1 system-ui,sans-serif}
+.logo{white-space:nowrap;flex:0 0 auto}
+#gear{flex:0 0 auto}
+.tbadge{all:unset;cursor:pointer;margin-inline-start:auto;flex:0 1 auto;min-width:0;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;max-width:42vw;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;font:700 15px/1.1 system-ui,sans-serif}
 .ftcard .ftsec{border-top:1px solid #e3e8ef;margin-top:14px;padding-top:12px}
 .ftcard h4{margin:0 0 4px;font-size:16px}
 .ftcard .peek summary{cursor:pointer;font-weight:600;margin-top:10px;color:var(--ink2,#566578)}
@@ -322,7 +323,7 @@ details.tip div{padding:4px 0 2px 2px;line-height:1.45}
 .tmenu hr{border:0;border-top:1px solid #e3e8ef;margin:6px 0}
 .teamline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 @media(max-width:600px){#sync{display:none}.logo{font-size:22px}.tbadge{max-width:46vw;font-size:14px;padding:6px 10px}}
-@media(max-width:480px){#back:not([hidden])~.logo .logotxt{display:none}}
+@media(max-width:480px){.logotxt{display:none}.tbadge{max-width:none}}
 </style></head><body>
 <header><button id="back" class="btn small" data-act="back" hidden>Back</button><span class="logo"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" fill="#fff"/><path d="M15 8l5 3.6-1.9 5.9h-6.2L10 11.6z" fill="#10261a"/><path d="M15 2v6M20 11.6l6-2M18.1 17.5l3.6 5.2M11.9 17.5l-3.6 5.2M10 11.6l-6-2" stroke="#10261a" stroke-width="1.6"/></svg><span class="logotxt">Fair Play</span></span><span id="sync">Saved on this phone</span><button id="tbadge" class="tbadge" data-act="teamMenu" hidden></button><button id="gear" class="gear" data-act="nav" data-v="settings" aria-label="Settings">⚙︎</button></header>
 <main id="app"><p class="band">Loading your team…</p></main>
